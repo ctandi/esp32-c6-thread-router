@@ -318,7 +318,7 @@ The plan is made to be carried out **in one run without questions**. If the run 
 - [x] Confirm by chip type and MAC address that the connected board is the development board. Never write to another one.
 - [x] Save a full copy of its flash memory outside the repository, readable only by the owner. This also keeps the old Thread network.
 - [x] Build a minimal border router with v5.5.7 in Docker and flash it.
-- [ ] Record size, free memory after 1 hour and time until Thread is ready.
+- [x] Record size, free memory after 1 hour and time until Thread is ready.
 - [x] Start Home Assistant and Mosquitto in Docker. Test the login inside the address there.
 
 **M1: Skeleton**
@@ -431,6 +431,7 @@ Tools read them directly. Their content is never printed, logged or committed.
 
 Newest entry first: date, milestone, what was decided or measured, and why.
 
+- **2026-12-26, M0, one hour on the board** (the early build without web server, diagnostics or MQTT): 217,080 bytes free after one hour, never below 213,056, no restart. OpenThread logged "Invalid RIO prefix length, ignored" 35 times: something in the home network sends an announcement it does not accept.
 - **2026-12-26, M8, on the PC only:** In Home Assistant 2026.12.3 (Docker) against the pretend router: setup, wrong password, one sensor per value plus the update entity, update button, redacted diagnostics download, login again after a revoked token, removal. 18 unit tests (they cover network discovery, which Docker cannot show), hassfest and HACS validation pass. Not yet tried with the board.
 - **2026-12-26, M6:** All pages and the first-run steps, 18.8 KB compressed (limit 60 KB). Browser tests pass at 1280 and 390 px in light and dark with the pretend router; screenshots checked against the design table. Phone menu wraps instead of scrolling.
 - **2026-12-26, M5:** PC tests cover the rate calculations including counter overflow, the 24-hour history, health rating, radio switching rules including rapid switching, radio test verdict and channel choice. `tools/radio_bench.py` is written but **not run**: only one board is connected, so *Balanced* stays the default.
