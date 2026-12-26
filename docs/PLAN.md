@@ -137,6 +137,7 @@ firmware/              ESP-IDF project
     net_wifi/          Wi-Fi connection
     provisioning/      first setup: Improv over USB, setup hotspot
     thread_br/         the only component that calls OpenThread
+    events/            recent messages shown to the user
     diagnostics/       counters, rates, health rating
     radio_tuner/       radio mode, radio test, channel advisor
     http_server/       web server, login, local API
@@ -313,11 +314,11 @@ The plan is made to be carried out **in one run without questions**. If the run 
 
 **M0: Foundation**
 
-- [ ] Confirm by chip type and MAC address that the connected board is the development board. Never write to another one.
-- [ ] Save a full copy of its flash memory outside the repository, readable only by the owner. This also keeps the old Thread network.
-- [ ] Build a minimal border router with v5.5.7 in Docker and flash it.
+- [x] Confirm by chip type and MAC address that the connected board is the development board. Never write to another one.
+- [x] Save a full copy of its flash memory outside the repository, readable only by the owner. This also keeps the old Thread network.
+- [x] Build a minimal border router with v5.5.7 in Docker and flash it.
 - [ ] Record size, free memory after 1 hour and time until Thread is ready.
-- [ ] Start Home Assistant and Mosquitto in Docker. Test the login inside the address there.
+- [x] Start Home Assistant and Mosquitto in Docker. Test the login inside the address there.
 
 **M1: Skeleton**
 
@@ -428,6 +429,11 @@ Tools read them directly. Their content is never printed, logged or committed.
 ## Log
 
 Newest entry first: date, milestone, what was decided or measured, and why.
+
+- **2026-12-26, M0, measured on the XIAO ESP32-C6 (rev v0.2, 4 MB):** Board identified by chip type and address. Full flash backup made and verified, kept outside the repository. Firmware size 1,380,352 bytes signed (slot 2,031,616). With a stored network: Wi-Fi address after 7 s, border router started after 7 s, Thread leader 15 s after start; 217,740 bytes of memory free right after start. The one-hour value is not yet measured.
+- **2026-12-26, M0:** Home Assistant (current stable image, Docker) sends a login written into the router address (`http://ha:TOKEN@host`). Checked against a stand-in server on the PC. No address allowlist needed.
+- **2026-12-26, M0:** Two start-up faults found on the board and fixed. Radio sharing must be switched on before Thread starts listening, otherwise Wi-Fi does not connect after a restart. The small C print library cannot print 64-bit numbers and crashed the status line, so it is switched off.
+- **2026-12-26, M0:** A small `events` component (recent messages for the user) was added to the structure in section 4.
 
 - **2026-12-26, planning:** ESP-IDF v5.5.7 chosen (D10). Radio measures defined from the driver source. Nothing measured yet.
 
