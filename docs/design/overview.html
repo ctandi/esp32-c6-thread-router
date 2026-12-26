@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<!-- Design reference for the web interface. All values are sample data. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview - Thread Router</title>
+<style>
+:root {
+  --bg: #fff; --side: #f2f4f4; --text: #1a1f21; --muted: #566166; --rule: #d3d9da;
+  --accent: #005f73; --good: #2b6a3c; --warn: #855400; --bad: #a3231c;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14181a; --side: #1b2022; --text: #e3e8e9; --muted: #9aa6aa; --rule: #323a3d;
+    --accent: #6cb9ca; --good: #7fbf8e; --warn: #d9a441; --bad: #ea8a80;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.app { display: grid; grid-template-columns: 200px minmax(0, 1fr); min-height: 100vh; }
+.side { background: var(--side); border-right: 1px solid var(--rule); padding: 20px 0; }
+.device { margin: 0 20px 20px; font-weight: 600; line-height: 1.3; }
+.device span { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
+nav a { display: block; padding: 7px 20px 7px 17px; border-left: 3px solid transparent; color: var(--text); text-decoration: none; }
+nav a:hover { text-decoration: underline; }
+nav a[aria-current] { border-left-color: var(--accent); font-weight: 600; }
+main { padding: 28px 36px 48px; max-width: 1040px; }
+h1 { margin: 0; font-size: 23px; line-height: 1.3; font-weight: 600; }
+h2 { margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+.state { margin-bottom: 4px; font-weight: 600; }
+.good { color: var(--good); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+.lead { margin-top: 8px; }
+section { margin-top: 34px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 44px; }
+.note { margin-top: 10px; font-size: 13px; color: var(--muted); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 7px 14px 7px 0; border-top: 1px solid var(--rule); text-align: left; font-weight: 400; vertical-align: top; }
+thead th { border-top: 0; font-size: 13px; color: var(--muted); }
+tbody:last-child tr:last-child > * { border-bottom: 1px solid var(--rule); }
+.num { text-align: right; white-space: nowrap; }
+th.num:last-child, td.num:last-child { padding-right: 0; }
+.scroll { overflow-x: auto; }
+svg { display: block; width: 100%; height: 120px; margin-top: 8px; }
+.bars rect { fill: var(--accent); } .bars .hi { fill: var(--warn); }
+.grid line { stroke: var(--rule); }
+.axis { display: flex; justify-content: space-between; margin-top: 4px; font-size: 13px; color: var(--muted); }
+button { font: inherit; padding: 6px 14px; border: 1px solid var(--accent); border-radius: 3px; background: var(--bg); color: var(--accent); cursor: pointer; }
+button:hover { background: var(--accent); color: var(--bg); }
+.action { margin-top: 14px; }
+@media (max-width: 760px) {
+  .app { display: block; }
+  .side { border-right: 0; border-bottom: 1px solid var(--rule); padding: 14px 0 0; }
+  .device { margin: 0 16px 8px; }
+  nav { display: flex; overflow-x: auto; padding: 0 6px; }
+  nav a { padding: 8px 10px; border-left: 0; border-bottom: 3px solid transparent; white-space: nowrap; }
+  nav a[aria-current] { border-bottom-color: var(--accent); }
+  main { padding: 20px 16px 40px; }
+  .cols { grid-template-columns: 1fr; }
+  td { white-space: nowrap; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="side">
+    <p class="device">Thread Router<span>Hallway, 0.1.0</span></p>
+    <nav aria-label="Pages">
+      <a href="#" aria-current="page">Overview</a><a href="#">Devices</a><a href="#">Network map</a>
+      <a href="#">Thread network</a><a href="#">Diagnostics</a><a href="#">Updates</a><a href="#">Settings</a>
+    </nav>
+  </header>
+  <main>
+    <p class="state warn">Fair</p>
+    <h1>Thread works, but 2.1 % of messages were lost</h1>
+    <p class="lead">Most losses happened while this router was using Wi-Fi. A mains-powered Thread device near the hallway would help, because it can listen when this router cannot.</p>
+    <p class="action"><button type="button">Run radio test</button></p>
+
+    <section aria-labelledby="loss">
+      <h2 id="loss">Lost messages, last 24 hours</h2>
+      <svg viewBox="0 0 960 120" preserveAspectRatio="none" role="img" aria-label="Lost messages per hour. Mostly below 1 percent, with a peak of 6 percent four hours ago.">
+        <g class="grid"><line x1="0" x2="960" y1="119.5" y2="119.5"/><line x1="0" x2="960" y1="60" y2="60"/><line x1="0" x2="960" y1=".5" y2=".5"/></g>
+        <g class="bars">
+          <rect x="4" y="106" width="32" height="13"/><rect x="44" y="109" width="32" height="10"/><rect x="84" y="111" width="32" height="8"/><rect x="124" y="110" width="32" height="9"/>
+          <rect x="164" y="112" width="32" height="7"/><rect x="204" y="111" width="32" height="8"/><rect x="244" y="104" width="32" height="15"/><rect x="284" y="98" width="32" height="21"/>
+          <rect x="324" y="101" width="32" height="18"/><rect x="364" y="106" width="32" height="13"/><rect x="404" y="104" width="32" height="15"/><rect x="444" y="100" width="32" height="19"/>
+          <rect x="484" y="102" width="32" height="17"/><rect x="524" y="105" width="32" height="14"/><rect x="564" y="99" width="32" height="20"/><rect x="604" y="94" width="32" height="25"/>
+          <rect x="644" y="86" width="32" height="33"/><rect x="684" y="78" width="32" height="41"/><rect x="724" y="52" width="32" height="67" class="hi"/><rect x="764" y="24" width="32" height="95" class="hi"/>
+          <rect x="804" y="0" width="32" height="119" class="hi"/><rect x="844" y="34" width="32" height="85" class="hi"/><rect x="884" y="70" width="32" height="49"/><rect x="924" y="77" width="32" height="42"/>
+        </g>
+      </svg>
+      <div class="axis"><span>24 h ago</span><span>18 h</span><span>12 h</span><span>6 h</span><span>now</span></div>
+      <p class="note">Full height is 6 %. Amber marks hours above 3 %.</p>
+    </section>
+
+    <div class="cols">
+      <section aria-labelledby="radio">
+        <h2 id="radio">Shared radio</h2>
+        <table>
+          <tr><th scope="row">Interrupted by own Wi&#8209;Fi</th><td class="num">6.4 %</td></tr>
+          <tr><th scope="row">Channel busy</th><td class="num">3.2 %</td></tr>
+          <tr><th scope="row">Radio mode</th><td class="num">Automatic</td></tr>
+          <tr><th scope="row">Current priority</th><td class="num">Prefer Thread for 40 min</td></tr>
+        </table>
+        <p class="note">This chip has one radio for Wi-Fi and Thread. While it uses Wi-Fi it cannot hear Thread, so some loss is normal. Messages it never heard cannot be counted. <a href="#">What you can do</a></p>
+      </section>
+      <section aria-labelledby="conn">
+        <h2 id="conn">Connections</h2>
+        <table>
+          <tr><th scope="row">Wi-Fi</th><td class="num">Good, &minus;58 dBm</td></tr>
+          <tr><th scope="row">Thread role</th><td class="num">Leader</td></tr>
+          <tr><th scope="row">Thread channel</th><td class="num">20</td></tr>
+          <tr><th scope="row">Home Assistant</th><td class="num">Connected</td></tr>
+        </table>
+      </section>
+    </div>
+
+    <section aria-labelledby="dev">
+      <h2 id="dev">Devices connected to this router</h2>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Signal</th><th scope="col" class="num">Lost</th><th scope="col" class="num">Last heard</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#">Kitchen plug</a></td><td>Router, mains</td><td>Good, &minus;61 dBm</td><td class="num">0.4 %</td><td class="num">2 s ago</td></tr>
+          <tr><td><a href="#">Hallway button</a></td><td>Battery</td><td>Fair, &minus;78 dBm</td><td class="num">1.9 %</td><td class="num">4 min ago</td></tr>
+          <tr><td><a href="#">Cellar sensor</a></td><td>Battery</td><td><span class="bad">Weak, &minus;91 dBm</span></td><td class="num">8.7 %</td><td class="num">11 min ago</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+  </main>
+</div>
+</body>
+</html>
