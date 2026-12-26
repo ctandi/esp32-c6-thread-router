@@ -69,9 +69,13 @@ def main():
 
     entries = api("GET", "/api/config/config_entries/entry?domain=mqtt")[1]
     if not entries:
-        result = ha_dev.config_flow("mqtt", {"broker": BROKER_FOR_HA, "port": 1883, "username": ha_dev.MQTT_USER,
+        result = ha_dev.config_flow("mqtt", {"broker": BROKER_FOR_HA, "port": 1883, "protocol": "5",
+                                             "other_settings": {"set_client_cert": False, "set_ca_cert": "off",
+                                                                "transport": "tcp"},
+                                             "username": ha_dev.MQTT_USER,
                                              "password": dev_secrets.get("mqtt_password")})
-        check("Home Assistant connects to the broker", result.get("type") == "create_entry", result.get("errors", ""))
+        check("Home Assistant connects to the broker", isinstance(result, dict)
+              and result.get("type") == "create_entry", str(result)[:200])
     router.api("DELETE", "tokens/integration")  # otherwise the router stays quiet on MQTT
 
     code = router.api("POST", "settings", {

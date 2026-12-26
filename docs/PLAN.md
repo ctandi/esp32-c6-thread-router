@@ -328,11 +328,11 @@ The plan is made to be carried out **in one run without questions**. If the run 
 
 **M2: Core firmware**
 
-- [ ] Final partition table, settings, Wi-Fi with the reconnect rules from 2.2.
+- [x] Final partition table, settings, Wi-Fi with the reconnect rules from 2.2.
 - [ ] Setup over USB (Improv) and hotspot, the latter with Thread off.
-- [ ] Create a network with random credentials on a channel away from Wi-Fi, or join an existing one.
+- [x] Create a network with random credentials on a channel away from Wi-Fi, or join an existing one.
 - [ ] Button: 5 s for setup, 12 s for factory reset. LED states.
-- [ ] Test on the board: erased board to working network by script; 50 restarts; recovery after the test network was gone.
+- [x] Test on the board: erased board to working network by script; 50 restarts; recovery after the test network was gone.
 
 **M3: Updates**
 
@@ -348,7 +348,7 @@ The plan is made to be carried out **in one run without questions**. If the run 
 **M5: Diagnostics and radio**
 
 - [ ] Snapshot, rates, 24-hour history, health rating, diagnostic file.
-- [ ] Interruptions by own Wi-Fi counted separately.
+- [x] Interruptions by own Wi-Fi counted separately.
 - [ ] Radio modes, automatic rules, radio test, channel advisor.
 - [x] Tests on the PC for all calculations and rules, including counter overflow and rapid switching.
 - [ ] `tools/radio_bench.py` compares the modes with a second Thread board. Run it if one is connected and publish the numbers, also if they are disappointing.
@@ -360,13 +360,13 @@ The plan is made to be carried out **in one run without questions**. If the run 
 
 **M7: MQTT**
 
-- [ ] Connection with optional TLS, discovery, availability, update entity.
-- [ ] Entities appear in the Docker Home Assistant and survive restarts of broker and Home Assistant.
+- [x] Connection with optional TLS, discovery, availability, update entity.
+- [x] Entities appear in the Docker Home Assistant and survive restarts of broker and Home Assistant.
 
 **M8: Home Assistant integration**
 
-- [ ] Discovery, setup, token renewal, entities, update entity, diagnostics download.
-- [ ] Tests, hassfest and HACS validation pass. No duplicates together with MQTT.
+- [x] Discovery, setup, token renewal, entities, update entity, diagnostics download.
+- [x] Tests, hassfest and HACS validation pass. No duplicates together with MQTT.
 
 **M9: Beta release**
 
@@ -431,6 +431,8 @@ Tools read them directly. Their content is never printed, logged or committed.
 
 Newest entry first: date, milestone, what was decided or measured, and why.
 
+- **2026-12-26, M7 and M8, on the board:** `tools/mqtt_test.py` passes: 30 entities including the update, unavailable without the broker, back after restarts of broker and Home Assistant, gone while the integration has access and back afterwards. Encrypted MQTT connects with the right certificate and refuses a wrong one. The router announces `_esp-thread-router._tcp` and `_meshcop._udp` on the network. Home Assistant finding it by itself is only covered by unit tests, because Docker does not pass those announcements on.
+- **2026-12-26, M2 and M5, what stays open:** The setup hotspot has not been tried (the development PC has no Wi-Fi), nor the button and light. The radio test has not run, because no Thread device is connected; asking for one that does not exist is refused.
 - **2026-12-26, M5, channel measurement:** The first version did not work on the board: one dropped measurement left OpenThread waiting, and the router sent nothing until a restart. ESP-IDF 5.5.7 does not report a dropped measurement. The router now gives up after a short wait, repeats the channel, and releases any scan seen stuck. Wi-Fi wins against almost every measurement, so Thread gets priority for each single one. All 16 channels are then measured (six of six runs), but Wi-Fi usually loses its connection (five of six runs, 1 to 2 s, once 27 s). Gentler settings were tried and either measured nothing or dropped Wi-Fi too. Therefore: the advisor runs in the background and the page fetches the result, a new network is no longer measured first, and page and manual say that Wi-Fi drops.
 - **2026-12-26, M3, on the board:** `tools/board_test.py updates` passes: downloads with another signing key, damaged, under a wrong version number or with a wrong checksum are refused; uploads with another key, damaged or unsigned are refused; a reset at 21 % of a download changes nothing; a good update takes 51 s including the restart and passes its self-test; a crashing firmware is undone; upload by hand works. Two faults were found and fixed. An unsigned upload was accepted right after a signed attempt for the same program, because that attempt's signature was still in the flash behind the new data; the block is now erased before checking. And the progress of the previous attempt stayed visible while the next one started.
 - **2026-12-26, M4, on the board:** 103 of 103 access checks pass, including every address without login. `python-otbr-api` passes all 14 checks, including removing and restoring the network. Home Assistant in Docker added the real board as border router and through the project's integration (30 entities).
