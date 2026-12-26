@@ -1,0 +1,60 @@
+# Builds, signs and publishes a release when a version tag is pushed.
+# A tag with a dash, such as v0.2.0-beta.1, becomes a pre-release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag must match the version in the files
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          test "$version" = "$(cat firmware/version.txt)" || { echo "::error::version.txt does not say $version"; exit 1; }
+          grep -q "\"version\": \"$version\"" custom_components/esp_thread_router/manifest.json || { echo "::error::manifest.json does not say $version"; exit 1; }
+          test -f "docs/releases/$version.md" || { echo "::error::docs/releases/$version.md is missing"; exit 1; }
+      - name: Tests
+        run: firmware/test/run.sh
+      - name: Build and sign
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          key="$RUNNER_TEMP/signing-key.pem"
+          trap 'rm -f "$key"' EXIT
+          test -n "$SIGNING_KEY" || { echo "::error::the SIGNING_KEY secret is missing"; exit 1; }
+          (umask 077; printf '%s\n' "$SIGNING_KEY" > "$key")
+          SIGNING_KEY_FILE="$key" ROUTER_VERSION="${GITHUB_REF_NAME#v}" tools/build.sh
+          tools/check_size.py
+      - name: Collect the files
+        run: |
+          mkdir dist
+          version="${GITHUB_REF_NAME#v}"
+          cp firmware/build/esp-thread-router-signed.bin "dist/esp-thread-router-$version.bin"
+          cp firmware/build/bootloader/bootloader.bin firmware/build/partition_table/partition-table.bin \
+             firmware/build/ota_data_initial.bin dist/
+          (cd dist && sha256sum *.bin > SHA256SUMS)
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          flags=""
+          case "$version" in *-*) flags="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* --title "$version" --notes-file "docs/releases/$version.md" $flags
+
+  pages:
+    needs: release
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

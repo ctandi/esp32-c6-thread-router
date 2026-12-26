@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install ESP32-C6 Thread Router</title>
+<meta name="description" content="Turn an ESP32-C6 board into a Thread border router. Install from the browser.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<h1>ESP32-C6 Thread Router</h1>
+<p>Turns one small ESP32-C6 board into a Thread border router for your smart home. You install it here, from your browser.</p>
+
+<section>
+<h2>Read this first</h2>
+<table>
+<tr><th>One radio</th><td>The ESP32-C6 has one radio for both Wi-Fi and Thread. While it uses Wi-Fi it cannot hear Thread, so some messages get lost. The router shows how often, but cannot prevent it. Espressif recommends two chips for border routers. Do not use this for locks, alarms or anything else that must never fail.</td></tr>
+<tr><th>Early version</th><td id="maturity">This is a test version. Expect faults.</td></tr>
+<tr><th>Erasing</th><td>A first installation erases everything on the board.</td></tr>
+<tr><th>Made with AI</th><td>Claude, an AI model by Anthropic, wrote most of the code and text. No independent security audit has taken place.</td></tr>
+</table>
+</section>
+
+<section>
+<h2>You need</h2>
+<ul>
+<li>An ESP32-C6 board with at least 4 MB of flash. Tested: Seeed Studio XIAO ESP32-C6.</li>
+<li>A USB cable that carries data, not only power.</li>
+<li>A computer with Chrome or Edge. Phones and tablets cannot do this.</li>
+<li>Your Wi-Fi name and password. It has to be a 2.4 GHz network.</li>
+</ul>
+</section>
+
+<section>
+<h2>Install</h2>
+<ol>
+<li>Plug the board into your computer.</li>
+<li>Press the button below and choose the port that appears. It is often called "USB JTAG/serial debug unit".</li>
+<li>Choose <b>Install</b>. On a new board, say yes to erasing.</li>
+<li>When asked, enter your Wi-Fi name and password.</li>
+<li>Open the address shown at the end.</li>
+<li>Set an admin password straight away. The page allows this only for the first 30 minutes after the start.</li>
+<li>Create a new Thread network, or join the one you already have.</li>
+</ol>
+<p class="version" id="version">Looking for the current version…</p>
+<div id="install" hidden>
+<esp-web-install-button id="button">
+<button slot="activate">Install</button>
+<span slot="unsupported">This browser cannot install over USB. Use Chrome or Edge on a computer.</span>
+<span slot="not-allowed">Installing only works over a secure (https) address.</span>
+</esp-web-install-button>
+<p id="beta-choice" hidden><label><input type="checkbox" id="beta"> Install the newest test version instead</label></p>
+</div>
+</section>
+
+<section>
+<h2>After installing</h2>
+<ul>
+<li><a href="https://github.com/ctandi/esp32-c6-thread-router/blob/main/docs/manual.md">Manual</a>, including Home Assistant and MQTT</li>
+<li><a href="https://github.com/ctandi/esp32-c6-thread-router/blob/main/docs/troubleshooting.md">If something does not work</a></li>
+<li><a href="https://github.com/ctandi/esp32-c6-thread-router">Source code and bug reports</a></li>
+</ul>
+</section>
+
+<p class="note">This page stores nothing about you and loads nothing from other websites. Licence: Mozilla Public License 2.0. The install button is <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a> (Apache-2.0).</p>
+</main>
+<script type="module" src="esp-web-tools/install-button.js"></script>
+<script src="install.js"></script>
+</body>
+</html>
