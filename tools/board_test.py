@@ -135,6 +135,16 @@ def owner():
 
 # ---------- tests ----------
 
+def ensure_token():
+    """api_test.py revokes the stored token, so make a new one if it no longer works."""
+    if dev_secrets.load().get("board_token") and wait_for(status, 20):
+        return
+    router = owner()
+    data = dev_secrets.load()
+    data["board_token"] = router.api("POST", "tokens", {"name": "integration"})[1]["token"]
+    dev_secrets.save(data)
+
+
 def setup():
     signed_build = FIRMWARE / "build/esp-thread-router-signed.bin"
     check("there is a signed build", signed_build.exists())
@@ -172,6 +182,7 @@ def setup():
 
 def restarts(count):
     times, lowest, reasons = [], [], set()
+    ensure_token()
     before = status()["values"]
     for i in range(1, count + 1):
         usb_reset()
@@ -196,6 +207,7 @@ def restarts(count):
 
 
 def outage():
+    ensure_token()
     flash("build-outage")
     lines, gone, back, restarted = [], None, None, 0
     port = device.open_port(PORT)
@@ -305,6 +317,7 @@ def updates():
         if not signed(name).exists():
             sys.exit("run tools/board_test.py builds first")
     base, good, crash = (VARIANTS[n][0] for n in ("test", "good", "crash"))
+    ensure_token()
     flash("build-test")
     check("the test firmware runs", bool(wait_for(lambda: running(version=base), 180)))
     server = Server()
