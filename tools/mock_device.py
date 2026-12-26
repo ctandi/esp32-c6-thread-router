@@ -32,10 +32,16 @@ TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
 VERSION = "0.1.0-beta.1"
 # An example dataset made of zeros and counting bytes, not a real network.
 SAMPLE_TLVS = (
-    "0e080000000000010000000300000f35060004001fffe00208001122334455667708"
-    "fd0011223344000005100011223344556677889900aabbccddee"
-    "030b4d6f636b4e6574776f726b01021234"
-    "0410000102030405060708090a0b0c0d0e0f0c0402a0f7f8"
+    "0e080000000000010000"                  # active timestamp
+    "000300000f"                            # channel
+    "35060004001fffe0"                      # channel mask
+    "02080011223344556677"                  # extended PAN ID
+    "0708fd00112233440000"                  # mesh-local prefix
+    "051000112233445566778899aabbccddeeff"  # network key (an example, not a real one)
+    "030b4d6f636b4e6574776f726b"            # network name
+    "01021234"                              # PAN ID
+    "0410000102030405060708090a0b0c0d0e0f"  # PSKc (example)
+    "0c0402a0f7f8"                          # security policy
 )
 
 

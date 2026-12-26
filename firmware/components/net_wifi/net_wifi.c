@@ -29,7 +29,6 @@ static net_wifi_ready_cb_t s_ready_cb;
 static wifi_config_t s_config;
 static volatile bool s_connected;
 static volatile bool s_trying;
-static volatile bool s_paused;
 static bool s_has_ip4, s_has_ip6, s_ready_called, s_was_connected;
 static uint32_t s_attempt, s_reconnects;
 static uint8_t s_last_channel;
@@ -47,7 +46,7 @@ static void connect_now(bool known_channel)
 
 static void retry_timer_cb(void *arg)
 {
-    if (!s_paused && !s_trying) {
+    if (!s_trying) {
         connect_now(false);
     }
 }
@@ -60,9 +59,6 @@ static void on_disconnected(const wifi_event_sta_disconnected_t *event)
     s_connected = false;
     s_has_ip4 = s_has_ip6 = false;
     s_ip[0] = 0;
-    if (s_paused) {
-        return;
-    }
     if (s_trying) {
         // While testing new credentials a few attempts are enough.
         if (++s_attempt >= 3) {
@@ -85,11 +81,42 @@ static void on_disconnected(const wifi_event_sta_disconnected_t *event)
     }
 }
 
+#if CONFIG_ROUTER_TEST_WIFI_OUTAGE > 0
+// Only for testing: 60 s after the first connection the network "disappears" for a while, by
+// looking for a name that does not exist. The normal reconnect rules then have to find it again.
+static void test_outage_step(void *arg)
+{
+    static char ssid[sizeof(s_config.sta.ssid)];
+    static int step;
+    static esp_timer_handle_t timer;
+    if (timer == NULL) {
+        const esp_timer_create_args_t args = {.callback = test_outage_step, .name = "test_outage"};
+        ESP_ERROR_CHECK(esp_timer_create(&args, &timer));
+        esp_timer_start_once(timer, 60 * 1000000ULL);
+        return;
+    }
+    if (step++ == 0) {
+        ESP_LOGW(TAG, "Test: the Wi-Fi network is gone now");
+        memcpy(ssid, s_config.sta.ssid, sizeof(ssid));
+        memset(s_config.sta.ssid, 0, sizeof(s_config.sta.ssid));
+        strcpy((char *)s_config.sta.ssid, "test-network-that-does-not-exist");
+        esp_wifi_disconnect();
+        esp_timer_start_once(timer, CONFIG_ROUTER_TEST_WIFI_OUTAGE * 1000000ULL);
+    } else {
+        ESP_LOGW(TAG, "Test: the Wi-Fi network is back");
+        memcpy(s_config.sta.ssid, ssid, sizeof(ssid));
+    }
+}
+#endif
+
 static void maybe_ready(void)
 {
     if (s_has_ip4 && s_has_ip6 && !s_ready_called && s_ready_cb) {
         s_ready_called = true;
         s_ready_cb();
+#if CONFIG_ROUTER_TEST_WIFI_OUTAGE > 0
+        test_outage_step(NULL);
+#endif
     }
 }
 
@@ -316,26 +343,4 @@ void net_wifi_check_gateway(void)
 bool net_wifi_gateway_ok(void)
 {
     return s_ping_failures < 2;
-}
-
-static esp_timer_handle_t s_pause_timer;
-
-static void pause_over(void *arg)
-{
-    s_paused = false;
-    s_attempt = 0;
-    connect_now(false);
-}
-
-void net_wifi_pause(uint32_t seconds)
-{
-    if (s_pause_timer == NULL) {
-        const esp_timer_create_args_t timer = {.callback = pause_over, .name = "wifi_pause"};
-        ESP_ERROR_CHECK(esp_timer_create(&timer, &s_pause_timer));
-    }
-    s_paused = true;
-    esp_timer_stop(s_retry_timer);
-    esp_wifi_disconnect();
-    esp_timer_stop(s_pause_timer);
-    esp_timer_start_once(s_pause_timer, (uint64_t)seconds * 1000000);
 }

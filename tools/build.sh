@@ -2,11 +2,13 @@
 # SPDX-License-Identifier: MPL-2.0
 # Builds the firmware in Espressif's official Docker image and signs it.
 # Usage: tools/build.sh [--no-sign]
+# Test builds go into another folder with BUILD_DIR=build-test and extra IDF_EXTRA_ARGS.
 set -euo pipefail
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 image="espressif/idf:v5.5.7"
 key="${SIGNING_KEY_FILE:-$HOME/.config/esp-thread-router/signing-key.pem}"
+out="${BUILD_DIR:-build}"
 
 run() {
   docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e ROUTER_VERSION="${ROUTER_VERSION:-}" \
@@ -14,7 +16,7 @@ run() {
     -v "$repo:/project" -w /project/firmware "$@"
 }
 
-run "$image" idf.py ${IDF_EXTRA_ARGS:-} build
+run "$image" idf.py -B "$out" ${IDF_EXTRA_ARGS:-} build
 
 if [[ "${1:-}" == "--no-sign" ]]; then
   exit 0
@@ -31,5 +33,5 @@ if [[ ! -f "$key" ]]; then
 fi
 run -v "$key:/keys/signing-key.pem:ro" "$image" \
   espsecure.py sign_data --version 2 --keyfile /keys/signing-key.pem \
-  --output build/esp-thread-router-signed.bin build/esp-thread-router.bin
-ls -l "$repo/firmware/build/esp-thread-router-signed.bin"
+  --output "$out/esp-thread-router-signed.bin" "$out/esp-thread-router.bin"
+ls -l "$repo/firmware/$out/esp-thread-router-signed.bin"

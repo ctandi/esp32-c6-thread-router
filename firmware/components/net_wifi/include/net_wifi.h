@@ -41,5 +41,3 @@ int net_wifi_scan(wifi_ap_t *out, int max);
 void net_wifi_check_gateway(void);
 // False after two unanswered checks in a row.
 bool net_wifi_gateway_ok(void);
-// Disconnects and stays away for some time, for tests.
-void net_wifi_pause(uint32_t seconds);

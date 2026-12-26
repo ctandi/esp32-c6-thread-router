@@ -7,4 +7,11 @@ menu "Thread router"
             Never enable this in a release. A firmware built with it crashes a
             few seconds after start, so that an update to it must be undone.
 
+    config ROUTER_TEST_WIFI_OUTAGE
+        int "Pretend the Wi-Fi network is gone for this many seconds (test only, 0 = off)"
+        default 0
+        help
+            Never enable this in a release. One minute after connecting, the router
+            searches for a network that does not exist, to test how it recovers.
+
 endmenu
