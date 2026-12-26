@@ -1,0 +1,4 @@
+## Component versions are fixed. dependencies.lock records them.
+dependencies:
+  espressif/mdns: "==1.16.1"
+  idf: "==5.5.7"
