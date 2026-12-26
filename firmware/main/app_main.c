@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Start-up order of the router.
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "esp_app_desc.h"
 #include "esp_event.h"
@@ -13,17 +14,28 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "mdns.h"
+#include "auth.h"
 #include "board.h"
+#include "captive_dns.h"
+#include "diagnostics.h"
 #include "events.h"
+#include "http_server.h"
+#include "mqtt_bridge.h"
 #include "net_wifi.h"
+#include "otbr_rest.h"
 #include "provisioning.h"
+#include "radio_tuner.h"
 #include "settings.h"
 #include "thread_br.h"
+#include "updater.h"
 
 static const char *TAG = "app";
 
+#define HOTSPOT_MINUTES 10
+
 static TaskHandle_t s_main_task;
 static char s_hostname[24];
+static char s_device_id[7];
 
 static void restart_soon(void)
 {
@@ -36,7 +48,7 @@ static void on_button(button_action_t action)
     if (action == BUTTON_FACTORY) {
         settings_factory_reset();
     } else {
-        settings_t s;
+        static settings_t s;
         settings_get(&s);
         s.force_setup = true;
         settings_save(&s);
@@ -49,31 +61,52 @@ static void on_wifi_ready(void)
     xTaskNotifyGive(s_main_task);
 }
 
-static const char *reset_reason_name(void)
+static bool integration_set_up(void)
 {
-    switch (esp_reset_reason()) {
-    case ESP_RST_POWERON: return "power on";
-    case ESP_RST_SW: return "software";
-    case ESP_RST_PANIC: return "crash";
-    case ESP_RST_INT_WDT:
-    case ESP_RST_TASK_WDT:
-    case ESP_RST_WDT: return "watchdog";
-    case ESP_RST_BROWNOUT: return "power dip";
-    case ESP_RST_USB: return "USB";
-    default: return "other";
+    return auth_token_exists(AUTH_TOKEN_INTEGRATION);
+}
+
+// The hotspot is open to anyone nearby, so it does not stay on.
+static void hotspot_timeout(void *arg)
+{
+    static settings_t s;
+    settings_get(&s);
+    net_wifi_stop_ap();
+    if (s.wifi_ssid[0]) {
+        esp_restart();  // back to the stored Wi-Fi and Thread
     }
+}
+
+static void start_mdns(const char *name)
+{
+    ESP_ERROR_CHECK(mdns_init());
+    ESP_ERROR_CHECK(mdns_hostname_set(s_hostname));
+    mdns_instance_name_set(name);
+    mdns_txt_item_t txt[] = {{"id", s_device_id}, {"version", esp_app_get_description()->version}};
+    mdns_service_add(NULL, "_esp-thread-router", "_tcp", 80, txt, 2);
+    mdns_service_add(NULL, "_http", "_tcp", 80, NULL, 0);
+}
+
+static void start_hotspot(void)
+{
+    char ssid[24];
+    snprintf(ssid, sizeof(ssid), "ThreadRouter-%s", s_device_id + 2);
+    net_wifi_start_ap(ssid);
+    captive_dns_start();
+    const esp_timer_create_args_t args = {.callback = hotspot_timeout, .name = "hotspot"};
+    esp_timer_handle_t timer;
+    ESP_ERROR_CHECK(esp_timer_create(&args, &timer));
+    ESP_ERROR_CHECK(esp_timer_start_once(timer, HOTSPOT_MINUTES * 60 * 1000000ULL));
 }
 
 static void print_status(void)
 {
-    tbr_state_t t;
-    tbr_get_state(&t);
-    wifi_info_t w;
-    net_wifi_get_info(&w);
-    printf("status uptime_s=%lld free=%lu lowest=%lu wifi=%d br=%d role=%d reset=%s\n",
-           esp_timer_get_time() / 1000000, (unsigned long)esp_get_free_heap_size(),
-           (unsigned long)esp_get_minimum_free_heap_size(), w.connected, t.br_running, (int)t.role,
-           reset_reason_name());
+    static diag_snapshot_t s;
+    diag_get(&s);
+    // Numbers only: this goes to the USB port and may be pasted into bug reports.
+    printf("status uptime_s=%lu free=%lu lowest=%lu wifi=%d br=%d role=%d reset=%s\n", (unsigned long)s.uptime_s,
+           (unsigned long)s.free_memory, (unsigned long)s.lowest_free_memory, s.wifi.connected, s.thread.br_running,
+           (int)s.thread.role, diag_restart_reason());
 }
 
 void app_main(void)
@@ -89,6 +122,12 @@ void app_main(void)
     settings_get(&settings);
     board_init(settings.board, settings.external_antenna, on_button);
 
+    bool setup = settings.force_setup || settings.wifi_ssid[0] == 0;
+    if (settings.force_setup) {
+        settings.force_setup = false;  // only for this start
+        settings_save(&settings);
+    }
+
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     const esp_vfs_eventfd_config_t eventfd = {.max_fds = 5};
@@ -96,25 +135,43 @@ void app_main(void)
 
     uint8_t mac[6];
     ESP_ERROR_CHECK(esp_read_mac(mac, ESP_MAC_WIFI_STA));
+    snprintf(s_device_id, sizeof(s_device_id), "%02x%02x%02x", mac[3], mac[4], mac[5]);
     snprintf(s_hostname, sizeof(s_hostname), "thread-router-%02x%02x", mac[4], mac[5]);
-    ESP_ERROR_CHECK(mdns_init());
-    ESP_ERROR_CHECK(mdns_hostname_set(s_hostname));
-    mdns_instance_name_set(settings.name);
+    start_mdns(settings.name);
 
-    events_add("Started %s (%s)", esp_app_get_description()->version, reset_reason_name());
+    events_add("Started %s (%s)", esp_app_get_description()->version, diag_restart_reason());
     net_wifi_init(s_hostname);
-
-    bool setup = settings.force_setup || settings.wifi_ssid[0] == 0;
     provisioning_start_improv(settings.name, setup ? restart_soon : NULL);
 
+    // The hotspot and Thread cannot run at the same time.
     if (setup) {
         board_set_led(LED_SETUP);
-        net_wifi_start("", "", NULL);
-        ESP_LOGW(TAG, "No Wi-Fi yet. Waiting for setup over USB.");
+        net_wifi_start(settings.wifi_ssid, settings.wifi_pass, NULL);
+        start_hotspot();
     } else {
         ESP_ERROR_CHECK(tbr_start());
         net_wifi_start(settings.wifi_ssid, settings.wifi_pass, on_wifi_ready);
     }
+    radio_tuner_init(!setup);
+    diag_init();
+
+    const http_server_config_t http = {.hostname = s_hostname, .device_id = s_device_id, .setup_mode = setup};
+    if (http_server_start(&http) == ESP_OK) {
+        http_server_set_extra_host(settings.extra_host);
+        api_register();
+        otbr_rest_register();
+    }
+    updater_init(http_server_running);
+    if (!setup) {
+        mqtt_bridge_init(s_device_id, integration_set_up);
+    } else {
+        ESP_LOGW(TAG, "Waiting for Wi-Fi setup over USB or the hotspot.");
+    }
+
+#if CONFIG_ROUTER_TEST_CRASH
+    vTaskDelay(pdMS_TO_TICKS(5000));
+    abort();
+#endif
 
     bool br_started = false;
     for (;;) {

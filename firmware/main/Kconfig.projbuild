@@ -1,0 +1,10 @@
+menu "Thread router"
+
+    config ROUTER_TEST_CRASH
+        bool "Crash on purpose after start (only to test the rollback)"
+        default n
+        help
+            Never enable this in a release. A firmware built with it crashes a
+            few seconds after start, so that an update to it must be undone.
+
+endmenu
