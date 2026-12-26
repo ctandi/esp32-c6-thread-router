@@ -138,6 +138,7 @@ firmware/              ESP-IDF project
     provisioning/      first setup: Improv over USB, setup hotspot
     thread_br/         the only component that calls OpenThread
     events/            recent messages shown to the user
+    util/              small helpers without hardware calls
     diagnostics/       counters, rates, health rating
     radio_tuner/       radio mode, radio test, channel advisor
     http_server/       web server, login, local API
@@ -322,8 +323,8 @@ The plan is made to be carried out **in one run without questions**. If the run 
 
 **M1: Skeleton**
 
-- [ ] Folder structure, fixed versions, licence headers. A fresh clone builds with one command.
-- [ ] CI: build, tests, size limit, secret scan. Issue and pull request templates.
+- [x] Folder structure, fixed versions, licence headers. A fresh clone builds with one command.
+- [x] CI: build, tests, size limit, secret scan. Issue and pull request templates.
 
 **M2: Core firmware**
 
@@ -429,6 +430,8 @@ Tools read them directly. Their content is never printed, logged or committed.
 ## Log
 
 Newest entry first: date, milestone, what was decided or measured, and why.
+
+- **2026-12-26, M1:** A fresh clone builds with `tools/build.sh --no-sign` (checked on the PC). The first run on GitHub passed: PC tests, firmware build, size limit (68 % of the slot) and secret search. A `util` component (JSON and hex) was added to the structure.
 
 - **2026-12-26, M0, measured on the XIAO ESP32-C6 (rev v0.2, 4 MB):** Board identified by chip type and address. Full flash backup made and verified, kept outside the repository. Firmware size 1,380,352 bytes signed (slot 2,031,616). With a stored network: Wi-Fi address after 7 s, border router started after 7 s, Thread leader 15 s after start; 217,740 bytes of memory free right after start. The one-hour value is not yet measured.
 - **2026-12-26, M0:** Home Assistant (current stable image, Docker) sends a login written into the router address (`http://ha:TOKEN@host`). Checked against a stand-in server on the PC. No address allowlist needed.
