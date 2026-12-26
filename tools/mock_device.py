@@ -17,6 +17,7 @@ import copy
 import json
 import pathlib
 import secrets
+import sys
 import threading
 import time
 from http import HTTPStatus
@@ -548,6 +549,12 @@ class Handler(BaseHTTPRequestHandler):
     def get_update(self):
         self.reply(200, self.router.update)
 
+    def post_install(self):
+        if not self.router.update["available"]:
+            return self.error(409, "The updater is busy.")
+        self.router.update.update(state="downloading", progress=40)
+        self.accepted()
+
     def post_upload(self):
         if self.headers.get("Content-Type") != "application/octet-stream":
             return self.error(415, "Send the firmware file as application/octet-stream.")
@@ -682,7 +689,7 @@ ROUTES = [
     ("POST", V + "wifi", "setup", "post_wifi"),
     ("GET", V + "update", "any", "get_update"),
     ("POST", V + "update/check", "any", "accepted"),
-    ("POST", V + "update/install", "any", "accepted"),
+    ("POST", V + "update/install", "any", "post_install"),
     ("POST", V + "update/upload", "owner", "post_upload"),
     ("GET", V + "diagnostics", "any", "get_diagnostics"),
     ("GET", "/api/actions", "otbr", "otbr_actions"),
@@ -701,10 +708,16 @@ ROUTES = [
 ]
 
 
+class QuietServer(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        if not isinstance(sys.exc_info()[1], ConnectionError):  # clients hanging up is normal
+            super().handle_error(request, client_address)
+
+
 def serve(host="127.0.0.1", port=8080, password=None, scenario="fair"):
     """Returns a running server and its router, for tests."""
     handler = type("BoundHandler", (Handler,), {"router": Router(password, scenario)})
-    server = ThreadingHTTPServer((host, port), handler)
+    server = QuietServer((host, port), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server, handler.router
 

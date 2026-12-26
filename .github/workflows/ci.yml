@@ -41,6 +41,20 @@ jobs:
       - name: Size limit
         run: tools/check_size.py
 
+  integration:
+    name: Home Assistant integration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Unit tests
+        run: tools/test_integration.sh
+      - name: hassfest
+        run: docker run --rm -v "$PWD:/github/workspace:ro" ghcr.io/home-assistant/hassfest
+      - name: HACS validation
+        uses: hacs/action@22.5.0
+        with:
+          category: integration
+
   secrets:
     name: Search for secrets
     runs-on: ubuntu-latest

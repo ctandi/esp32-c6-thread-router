@@ -1,0 +1,43 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Add a Thread router",
+        "description": "Enter the address of your ESP Thread Router, for example thread-router-1a2b.local or its IP address.",
+        "data": {
+          "host": "Address",
+          "port": "Port"
+        }
+      },
+      "password": {
+        "title": "Log in to {name}",
+        "description": "Enter the admin password of the router at {host}. Home Assistant uses it once to create its own access key and does not keep it.",
+        "data": {
+          "password": "Admin password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Log in again",
+        "description": "The router at {host} no longer accepts Home Assistant's access key. Enter the admin password to create a new one.",
+        "data": {
+          "password": "Admin password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The router did not answer. Check the address and that the router is on.",
+      "invalid_auth": "Wrong password.",
+      "too_many_attempts": "Too many wrong passwords. Wait a few minutes and try again.",
+      "not_a_router": "Something answered at this address, but it is not an ESP Thread Router.",
+      "no_password_yet": "The router has no admin password yet. Open its web page, set one, then come back."
+    },
+    "abort": {
+      "already_configured": "This router is already set up.",
+      "already_in_progress": "Setup of this router is already open.",
+      "cannot_connect": "The router did not answer.",
+      "reauth_successful": "Home Assistant has access again.",
+      "wrong_router": "A different router answers at this address."
+    }
+  }
+}

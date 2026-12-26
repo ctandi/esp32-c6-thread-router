@@ -134,6 +134,28 @@ def config_flow(handler, *steps):
     return result
 
 
+# Some things Home Assistant only answers over WebSocket. The image has aiohttp, so this runs inside it.
+WEBSOCKET = """
+import aiohttp, asyncio, json, sys
+async def main():
+    token, message = json.loads(sys.stdin.read())
+    async with aiohttp.ClientSession() as session, session.ws_connect("http://127.0.0.1:8123/api/websocket") as ws:
+        await ws.receive_json()
+        await ws.send_json({"type": "auth", "access_token": token})
+        await ws.receive_json()
+        await ws.send_json(dict(message, id=1))
+        print(json.dumps(await ws.receive_json()))
+asyncio.run(main())
+"""
+
+
+def websocket(message):
+    """Sends one message and returns the result."""
+    # Token and message go in over stdin so they do not show up in the process list.
+    answer = docker("exec", "-i", "etr-ha", "python3", "-c", WEBSOCKET, input=json.dumps([token(), message])).stdout
+    return json.loads(answer).get("result")
+
+
 def main():
     action = sys.argv[1] if len(sys.argv) > 1 else ""
     if action == "up":
