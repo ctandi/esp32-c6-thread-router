@@ -25,7 +25,7 @@ It should be:
 - Zigbee or Bluetooth. They would compete for the same radio.
 - Thread or Matter certification.
 
-## 2. The main limitation
+## 2. One radio: the main limitation
 
 The ESP32-C6 has **one 2.4 GHz radio**, shared between Wi-Fi and Thread. While it handles Wi-Fi, it cannot hear Thread.
 
@@ -37,9 +37,76 @@ Espressif [documents this](https://docs.espressif.com/projects/esp-idf/en/stable
 | Wi-Fi access point + Thread router | **not supported** | The setup hotspot may only run while Thread is off. |
 | Bluetooth scanning + Thread router | not supported | No Bluetooth features. |
 
-Espressif recommends two chips with separate antennas for border router products. This project does not remove that limit. It keeps Wi-Fi traffic low, measures the effect and shows it. The README must always say this.
+Espressif recommends two chips with separate antennas for border router products. We can **reduce** the loss and **show** it. We cannot remove it.
 
-An earlier build on a Seeed XIAO ESP32-C6 showed about 39 % "channel busy" failures on Thread channel 26 while Wi-Fi used the overlapping channel 13. That is why the channel advisor (section 6) is a core feature.
+### 2.1 What we know
+
+Checked in the source of ESP-IDF v5.5.7 or, where marked *, v5.5.4:
+
+- Listening for Thread has the lowest radio priority. Normal sending and receiving is one step higher ("low"), timed frames and confirmations two steps higher ("middle"). `esp_ieee802154_set_coex_config()` can change this while running, except for confirmations.
+- A frame cut off by the chip's own Wi-Fi is reported to OpenThread as "channel access failure", the same as a busy channel. **OpenThread's `mTxErrCca` counter mixes both.**
+- The driver calls `esp_coex_ieee802154_coex_break_notify()` each time Wi-Fi cuts off a frame or a confirmation we were sending. Counting those calls tells us how often our own Wi-Fi was to blame. The rest is a good estimate for a busy channel, not an exact figure, because cut-off confirmations are in one counter but not in the other.
+- For battery devices, OpenThread tries a message **once** per wake-up, for up to four wake-ups. For other neighbours it tries 16 times.* `otLinkSetMaxFrameRetriesIndirect()` can raise the first number.
+- Frames missed while the radio was on Wi-Fi leave no trace in the normal driver. They cannot be counted.
+
+An earlier build on our board showed about 39 % "channel access failures" on Thread channel 26. We do not know how much came from the chip's own Wi-Fi and how much from other networks. Separating them is the first diagnostic to build.
+
+### 2.2 Always active
+
+| Measure | Why |
+|---|---|
+| Keep our own Wi-Fi traffic low: one compact status request every 5 s and only while a page is visible, MQTT only on change and at most every 30 s, network map only on request | Every Wi-Fi packet interrupts Thread |
+| Download updates in small pieces with pauses | A fast download would block Thread for its whole duration |
+| No Bluetooth, no hotspot during operation | Unsupported combinations |
+| After losing Wi-Fi: try the known channel first, then search with growing pauses up to 5 min | A search over all channels blocks Thread |
+| Choose the quietest Thread channel when creating a network, away from the Wi-Fi channel | Reduces interference by other Wi-Fi traffic. It does not help against sharing one radio. |
+| Raise the tries per wake-up for battery devices from 1 to 4 | More chances while the device listens. Check the benefit by measurement. |
+| Restart through the watchdog if the Wi-Fi driver hangs | [Known problem](https://github.com/espressif/esp-idf/issues/18838) in this combination |
+| Leave ESP-IDF power management off (`CONFIG_PM_ENABLE=n`) | Linked to the same problem |
+
+### 2.3 Radio mode
+
+| Mode | Behaviour | idle / normal / timed |
+|---|---|---|
+| Balanced | Espressif's default | idle / low / middle |
+| Prefer Thread | Thread wins more often, Wi-Fi becomes slower | low / middle / high |
+| Automatic | Switches between the two based on measurements | |
+
+**Automatic** follows fixed rules in plain, tested C code:
+
+- Decide every 15 minutes, and only with at least 200 Thread sending attempts in that time. Otherwise change nothing.
+- Switch to *Prefer Thread* if more than 5 % of attempts were interrupted by own Wi-Fi or more than 2 % of messages were lost, **and** Wi-Fi is healthy.
+- Return to *Balanced* at once if Wi-Fi drops or the gateway stops answering, and then wait 6 hours before trying again.
+- Return after four quiet periods in a row (below 1 %).
+- Write every change with its reason to the event list.
+
+These limits are starting values. Until measurements show a benefit, *Balanced* is the default and *Automatic* is labelled "experimental".
+
+### 2.4 Tools for the user
+
+- **Radio test:** the user picks a mains-powered Thread device. The router pings it for 5 minutes in each mode, alternating twice, then shows the results and suggests the better mode. It says "no clear difference" when that is the case.
+- **Channel advisor:** measures all Thread channels, compares them with the Wi-Fi channel and recommends one. The move uses a pending dataset, so devices follow without pairing again. An optional automatic mode acts at most once a week and is off by default.
+- **Advice that fits the situation**, in this order of effect:
+  1. Add a mains-powered Thread device. It listens all the time and repeats messages to this router up to 15 times. Battery devices then connect to it.
+  2. Add a second border router.
+  3. Improve the Wi-Fi signal: weak Wi-Fi needs more radio time.
+  4. Change the Thread channel, or set the home router to a fixed Wi-Fi channel.
+- **Expert setting:** the threshold for "channel busy" (default -75 dBm). Only useful if the channel is busy because of others.
+
+### 2.5 Checked and rejected for now
+
+| Idea | Reason |
+|---|---|
+| Longer Wi-Fi sleep (`WIFI_PS_MAX_MODEM`) | Espressif warns that broadcasts can be lost. Device discovery depends on them. |
+| Scheduled Wi-Fi times (Wi-Fi 6 "target wake time") | Open reports of [lost data](https://github.com/espressif/esp-idf/issues/18623) and [disconnects](https://github.com/espressif/esp-idf/issues/18352) with FRITZ!Box routers. Look again after 1.0. |
+| Turning Wi-Fi sleep off | Espressif: in shared operation Wi-Fi sleeps outside its time slice anyway. |
+| Highest priority for listening | Would starve Wi-Fi, and with it the connection to the home network. |
+
+**The real fix is Ethernet.** With a cheap W5500 module the chip needs no Wi-Fi and the radio belongs to Thread. This is the first big feature after 0.1.0.
+
+### 2.6 Being open about it
+
+The limitation appears in the README, the web flasher **before** installation, the first-run assistant, permanently on the Overview page together with the measured values, in the manual, and as "Interrupted by own Wi-Fi" in Home Assistant and MQTT. No text may promise "reliable" or "loss-free" operation.
 
 ## 3. Decisions
 
@@ -54,12 +121,10 @@ An earlier build on a Seeed XIAO ESP32-C6 showed about 39 % "channel busy" failu
 | D7 | Web interface in plain HTML, CSS and JavaScript, no framework | Small, no large dependency tree, still readable in five years. |
 | D8 | Build in Espressif's **Docker image**, locally and in CI | The same result everywhere. |
 | D9 | One repository for firmware, integration, web flasher and docs | One version number, one place to look. |
+| D10 | **ESP-IDF v5.5.7**, fixed | The 5.5 line is proven on our board. It contains [Espressif's fix](https://github.com/espressif/esp-idf/commit/743fe1c27) from October 2026 for an interrupt problem when Wi-Fi and Thread share the radio. We did not find that fix in v6.1.1. |
+| D11 | Test against a **local** Home Assistant and MQTT broker in Docker | The live system stays untouched, and tests can run unattended |
 
-### Still open: ESP-IDF version
-
-Candidates are **v6.1.1** (newer, supported longer) and **v5.5.7** (the 5.5 line is proven on our board). v5.5.6 and v6.1.1 contain the same OpenThread revision.
-
-Rule: use v6.1.1 if it passes every milestone 0 check, otherwise v5.5.7. Then pin the exact version.
+Move to the 6.x line once it contains the fix. That is a separate change after 0.1.0.
 
 ## 4. Structure
 
@@ -73,6 +138,7 @@ firmware/              ESP-IDF project
     provisioning/      first setup: Improv over USB, setup hotspot
     thread_br/         the only component that calls OpenThread
     diagnostics/       counters, rates, health rating
+    radio_tuner/       radio mode, radio test, channel advisor
     http_server/       web server, login, local API
     otbr_rest/         endpoints Home Assistant's OTBR integration expects
     mqtt_bridge/       MQTT and Home Assistant discovery
@@ -99,6 +165,7 @@ Rules that keep it maintainable:
 | The native radio needs one more `eventfd` than Espressif's example reserves. Without it the chip restarts every ~8 s after Wi-Fi connects. | Reserve at least 4, plus 1 if TREL is enabled. |
 | `sdkconfig.defaults` only applies when `sdkconfig` is created. | Never commit `sdkconfig`. Delete it after changing defaults. |
 | XIAO C6 antenna switch: GPIO3 low enables it, GPIO14 high selects the external antenna. | `board` sets this before the radio starts. |
+| `libopenthread_br.a` is precompiled. Options that change OpenThread's internal data structures can break it without an error message. | Avoid `OPENTHREAD_HEADER_CUSTOM` where possible. Build the channel advisor on `otLinkEnergyScan`, not on OpenThread's channel manager. |
 | Default Thread credentials trigger Home Assistant's "insecure network" warning. | Always generate random credentials. |
 | Devices delivered with a new partition table cannot be changed by an update. | Finalise section 5 before the first public release. |
 
@@ -127,7 +194,8 @@ Collected every 10 seconds, with rates over the last 5 minutes.
 |---|---|---|
 | Health | Good / Fair / Poor plus the reason in one sentence | calculated |
 | Packet loss | share of Thread messages given up after all retries | `otLinkGetCounters` |
-| Radio congestion | share of attempts where the channel was busy; retries; damaged packets | `otLinkGetCounters` |
+| Shared radio | frames cut off by own Wi-Fi | counted calls of `esp_coex_ieee802154_coex_break_notify` (linker option `--wrap`; runs in an interrupt, so keep it in IRAM and only count) |
+| Channel busy | estimate: access failures minus the interruptions above, never below zero; also retries and damaged packets | `otLinkGetCounters` |
 | Traffic | packets in and out for Thread and for border routing | `otThreadGetIp6Counters`, border routing counters |
 | Devices | direct neighbours with signal, link quality, error rate, last contact | `otThreadGetNextNeighborInfo` |
 | Names | host and service names that devices registered | SRP server |
@@ -138,7 +206,7 @@ Collected every 10 seconds, with rates over the last 5 minutes.
 
 Packet loss needs an honest definition. We only know about packets **this router** sent or received damaged. We cannot count packets the radio missed while busy with Wi-Fi. The interface has to say so, and offers a ping test to a chosen device for an end-to-end measurement.
 
-**Channel advisor:** measures all Thread channels, compares them with the Wi-Fi channel, recommends one and can move the network there. The move uses a pending dataset so devices follow without pairing again.
+The last 24 hours are kept in memory as hourly values. They are shown relative to now, because the router may not know the time.
 
 **Diagnostic file:** one button creates a file for bug reports. It never contains Wi-Fi passwords, the Thread network key, PSKc, tokens or the full dataset. A test enforces this.
 
@@ -149,6 +217,25 @@ Packet loss needs an honest definition. We only know about packets **this router
 Pages: Overview, Devices, Network map, Thread network, Diagnostics, Updates, Settings. Usable on a phone, light and dark, by keyboard. English first, with all text in one file so translations are easy.
 
 A **mock device** (`tools/mock_device.py`) serves the interface with sample data, so it can be developed, tested and photographed without hardware.
+
+#### Design
+
+The reference is [`docs/design/overview.html`](design/overview.html). Open it in a browser. Use its colours, spacing, tables and tone for all pages and for the web flasher.
+
+It should feel like a good measuring instrument: calm, precise, made to be read.
+
+| Do | Do not |
+|---|---|
+| Tables and thin lines | Boxes inside boxes, grids of cards |
+| Square corners, 3 px at most | Large rounded corners, pill-shaped labels |
+| One accent colour; green, amber and red only for states | Gradients, glass effects, glows, shadows |
+| System font, figures aligned in columns | Web fonts, oversized numbers |
+| Words for states: "Fair", "Weak" | Emoji, icons in coloured tiles, colour as the only signal |
+| Lead with the conclusion, then the numbers | Welcome banners, slogans |
+| Say what happened and what to do | "Oops!", exclamation marks, praise |
+| Movement only when something changes | Decorative animation |
+
+Check every page as a screenshot at 390 and 1280 pixels, light and dark, against this table.
 
 ### Local API
 
@@ -180,7 +267,7 @@ To avoid duplicates, the router does not send Home Assistant MQTT discovery whil
 - Browser login uses a session cookie (`HttpOnly`, `SameSite=Strict`) and protection against forged requests. Repeated wrong passwords are slowed down.
 - No cross-origin access. Requests with an unknown `Host` header are refused.
 - Separate, revocable tokens for our integration and for Home Assistant's border router integration.
-- Home Assistant's border router dialog only takes an address, but its HTTP library accepts credentials in it: `http://ha:TOKEN@192.168.1.50`. **This is based on reading the code and must be tested in milestone 0.** Fallback: allow only the address of the Home Assistant server.
+- Home Assistant's border router dialog only takes an address, but its HTTP library accepts credentials in it: `http://ha:TOKEN@192.168.1.50`. **This is based on reading the code and is tested in M0.** The fallback is in section 10.1.
 - The connection is plain HTTP. A certificate the browser trusts is not practical on a local device. The manual must say this.
 - The setup hotspot runs only without stored Wi-Fi, or after holding the button, and stops after 10 minutes. USB setup is the recommended way, because an open hotspot does not protect the Wi-Fi password.
 - Logs never contain secrets.
@@ -196,90 +283,116 @@ To avoid duplicates, the router does not send Home Assistant MQTT discovery whil
 
 There is a stable and a beta channel. A file can also be uploaded by hand.
 
-**Signing key:** created once by the project owner, stored as a GitHub Actions secret, with an offline backup. If it is lost, no installed router can be updated over the network again. If it leaks, others can create updates that routers accept. It never appears in the repository, in logs or in an AI chat.
+**Signing key:** created once by a script on the owner's PC, stored there and as a GitHub Actions secret, with an offline copy kept by the owner. If it is lost, no installed router can be updated over the network again. If it leaks, others can create updates that routers accept. It never appears in the repository, in logs or in an AI chat.
 
 People who build their own version use their own key.
 
 ## 10. Milestones
 
-Work on one at a time. A milestone is done when every check passes and the result is written down here.
+The plan is made to be carried out **in one run without questions**. If the run is interrupted, the ticked boxes and the [log](#log) show where to continue.
 
-### M0: Prove the foundation
+### 10.1 Rules for the run
 
-- [ ] Save the current Thread network in Home Assistant, because the board will be erased.
-- [ ] Build a minimal single-chip border router with v6.1.1 and with v5.5.7 in Docker.
-- [ ] Record size, free memory after 1 hour, and time until Thread is ready.
-- [ ] Test the address with credentials against the real Home Assistant.
-- [ ] Run for 24 hours with one Thread device and record losses and restarts.
+1. Work through M0 to M9 in order. Do not stop between them.
+2. Do not wait for the owner. Decide with the table below, write the decision into the log, continue.
+3. A check that needs a person goes to the [owner's list](#103-for-the-owner-afterwards) and stays unticked. It does not block the next milestone.
+4. If something fails after three clearly different attempts, switch the feature off, describe the problem in the log and continue with everything that does not depend on it.
+5. Stop only if the board could be damaged, a secret might become public, or nothing useful is left to do.
+6. Commit and push after each working step, so nothing is lost.
 
-**Done when** the ESP-IDF version is chosen, the login method is confirmed, and at least 60 KB of memory stays free. If the login or memory check fails, stop and rethink sections 7 and 8.
+| If this happens | Do this |
+|---|---|
+| Home Assistant does not accept a login inside the address | Allow only addresses that the user enters as "Home Assistant server" for these endpoints. All others need a login. |
+| Less than 60 KB of memory stays free | First remove the command line, then reduce Wi-Fi and network buffers, then the 24-hour history. Below 40 KB, leave out MQTT over TLS. |
+| Firmware exceeds the size limit | First remove the OpenThread command line and logs, then the network map. Never one of the two update slots. |
+| Board does not respond | Restore the backup from M0. If that fails, continue with PC tests only. |
+| No second Thread device connected | Build and test everything else. *Balanced* stays the default mode. |
+| Home network or internet unavailable | Continue with PC tests and repeat the check at the end. |
 
-### M1: Project skeleton
+### 10.2 Steps
 
-- [ ] Folder structure, pinned versions, licence headers.
-- [ ] CI: build, tests, size limit, secret scan.
-- [ ] Issue and pull request templates.
+**M0: Foundation**
 
-**Done when** a fresh clone builds with one command and CI is green.
+- [ ] Confirm by chip type and MAC address that the connected board is the development board. Never write to another one.
+- [ ] Save a full copy of its flash memory outside the repository, readable only by the owner. This also keeps the old Thread network.
+- [ ] Build a minimal border router with v5.5.7 in Docker and flash it.
+- [ ] Record size, free memory after 1 hour and time until Thread is ready.
+- [ ] Start Home Assistant and Mosquitto in Docker. Test the login inside the address there.
 
-### M2: Core firmware
+**M1: Skeleton**
 
-- [ ] Final partition table, settings storage, Wi-Fi with reconnect.
-- [ ] Setup over USB (Improv) and setup hotspot, the latter with Thread off.
-- [ ] Create a Thread network with random credentials, or join an existing one.
-- [ ] Button: 5 s for setup mode, 12 s for factory reset. LED states.
+- [ ] Folder structure, fixed versions, licence headers. A fresh clone builds with one command.
+- [ ] CI: build, tests, size limit, secret scan. Issue and pull request templates.
 
-**Done when** an erased board can be set up without a command line and reconnects after power, Wi-Fi and router failures.
+**M2: Core firmware**
 
-### M3: Updates
+- [ ] Final partition table, settings, Wi-Fi with the reconnect rules from 2.2.
+- [ ] Setup over USB (Improv) and hotspot, the latter with Thread off.
+- [ ] Create a network with random credentials on the quietest channel, or join an existing one.
+- [ ] Button: 5 s for setup, 12 s for factory reset. LED states.
+- [ ] Test on the board: erased board to working network by script; 50 restarts; recovery after the test network was gone.
 
-- [ ] Signing, update check, download, manual upload, self-test, rollback.
+**M3: Updates**
 
-**Done when** all of these are shown on the real board: a good update works; wrong signature, damaged file and power loss during download change nothing; a firmware that crashes on purpose is undone.
+- [ ] Signing, check, slow download, upload, self-test, rollback.
+- [ ] Test on the board: a good update works; wrong signature, damaged file and a reset during download change nothing; firmware that crashes on purpose is undone.
 
-This comes early so later milestones can be installed over the network.
-
-### M4: API, login and Home Assistant border router
+**M4: API, login, border router for Home Assistant**
 
 - [ ] Login, tokens, local API, OTBR endpoints, mock device.
+- [ ] `python-otbr-api` passes against mock and board. The Docker Home Assistant adds the router.
+- [ ] A test calls every address without login and expects a refusal.
 
-**Done when** Home Assistant adds the router and a Matter-over-Thread device can be paired, every protected address refuses access without login, and the compatibility test passes.
+**M5: Diagnostics and radio**
 
-### M5: Diagnostics
+- [ ] Snapshot, rates, 24-hour history, health rating, diagnostic file.
+- [ ] Interruptions by own Wi-Fi counted separately.
+- [ ] Radio modes, automatic rules, radio test, channel advisor.
+- [ ] Tests on the PC for all calculations and rules, including counter overflow and rapid switching.
+- [ ] `tools/radio_bench.py` compares the modes with a second Thread board. Run it if one is connected and publish the numbers, also if they are disappointing.
 
-- [ ] Snapshot, rates, health rating, channel advisor, ping test, diagnostic file.
+**M6: Web interface**
 
-**Done when** the values match OpenThread's own counters, calculations are tested including counter overflow, and collecting them does not measurably increase packet loss.
+- [ ] All pages and the first-run assistant, following the design reference, at most 60 KB.
+- [ ] Automatic browser tests with the mock device, screenshots checked against the design table.
 
-### M6: Web interface
-
-- [ ] All pages, first-run assistant, screenshots.
-
-**Done when** someone who does not know Thread can answer "is my network healthy, and if not, why?", it works on a phone, and it stays below 60 KB.
-
-### M7: MQTT
+**M7: MQTT**
 
 - [ ] Connection with optional TLS, discovery, availability, update entity.
+- [ ] Entities appear in the Docker Home Assistant and survive restarts of broker and Home Assistant.
 
-**Done when** all entities appear in Home Assistant without configuration, survive restarts of broker and Home Assistant, and the topics are documented for other systems.
-
-### M8: Home Assistant integration
+**M8: Home Assistant integration**
 
 - [ ] Discovery, setup, token renewal, entities, update entity, diagnostics download.
+- [ ] Tests, hassfest and HACS validation pass. No duplicates together with MQTT.
 
-**Done when** its tests, hassfest and HACS validation pass, it runs in the real Home Assistant, and no entity appears twice together with MQTT.
-
-### M9: First public release, v0.1.0
+**M9: Beta release**
 
 - [ ] Web flasher on GitHub Pages, manual, troubleshooting, list of tested boards.
-- [ ] Security review of login, API and updates.
-- [ ] 7 days of continuous operation without a crash.
+- [ ] Separate review of login, API and updates that looks only for security problems. Fix what it finds.
+- [ ] Publish `v0.1.0-beta.1` as a pre-release. Check that the published files install on the board.
+- [ ] Start a long-term test that writes restarts, memory and losses to a file.
+- [ ] Summary for the owner in plain language: what works, what does not, what was not tested.
 
-**Done when** someone else installs it using only the README.
+### 10.3 For the owner, afterwards
 
-### After that
+- [ ] Make an offline copy of the signing key.
+- [ ] Read the README and look at the web interface.
+- [ ] Test button and LED.
+- [ ] Install from the web page on an erased board.
+- [ ] Pair a real Thread device with a phone.
+- [ ] Add the router and the integration to the live Home Assistant.
 
-More boards, translations, TREL (Thread over Wi-Fi between border routers), and linking Thread devices to their names in Home Assistant. Version 1.0 needs 30 days of stable operation on at least three installations.
+**v0.1.0** follows when this list is done and the router has run for 7 days without a crash. Only the owner publishes it.
+
+### 10.4 Later
+
+1. **Ethernet** with a W5500 module, the real answer to the shared radio.
+2. More boards and translations, ESP-IDF 6.x.
+3. TREL: Thread connections between border routers over the home network.
+4. Real device names from Home Assistant in the web interface.
+
+Version 1.0 needs 30 days of stable operation on at least three installations.
 
 ## 11. Hardware
 
@@ -291,15 +404,32 @@ More boards, translations, TREL (Thread over Wi-Fi between border routers), and 
 
 "Supported" means someone tested that release on that board.
 
-There is one development board. A second ESP32-C6 as a test device would help from M5 on, because it can produce steady Thread traffic. A battery-powered button hardly sends anything.
+**A second board matters for the radio work.** The router can count its own interruptions alone, but it cannot measure end-to-end loss without a partner. A second ESP32-C6 or ESP32-H2 connected to the same PC makes that possible.
 
 ## 12. Working method
 
-- One milestone per branch of work, in small commits. Each commit builds.
-- Tests on a PC first, then on the board. Never report a hardware check as passed unless it ran on hardware.
-- Before M4 and M9, a separate review looks only at security.
+- Small commits that each build. Tests on the PC first, then on the board.
+- Never report a hardware check as passed unless it ran on hardware.
 - Versions follow [SemVer](https://semver.org). Firmware and integration share one version number.
-- A release needs green CI, the device test and the owner's approval.
+- A stable release needs green CI, the device test and the owner's approval.
+
+### Private files
+
+They live in `~/.config/esp-thread-router/`, never in the repository:
+
+| File | Content | Created by |
+|---|---|---|
+| `dev.json` | Wi-Fi login for the test board | owner, with `tools/dev_setup.sh` |
+| `signing-key.pem` | key for signing updates | script in M3 |
+| `backup-*.bin` | copy of the board's flash memory | script in M0 |
+
+Tools read them directly. Their content is never printed, logged or committed.
+
+## Log
+
+Newest entry first: date, milestone, what was decided or measured, and why.
+
+- **2026-12-26, planning:** ESP-IDF v5.5.7 chosen (D10). Radio measures defined from the driver source. Nothing measured yet.
 
 ## Glossary
 
