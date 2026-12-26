@@ -350,13 +350,13 @@ The plan is made to be carried out **in one run without questions**. If the run 
 - [ ] Snapshot, rates, 24-hour history, health rating, diagnostic file.
 - [ ] Interruptions by own Wi-Fi counted separately.
 - [ ] Radio modes, automatic rules, radio test, channel advisor.
-- [ ] Tests on the PC for all calculations and rules, including counter overflow and rapid switching.
+- [x] Tests on the PC for all calculations and rules, including counter overflow and rapid switching.
 - [ ] `tools/radio_bench.py` compares the modes with a second Thread board. Run it if one is connected and publish the numbers, also if they are disappointing.
 
 **M6: Web interface**
 
-- [ ] All pages and the first-run assistant, following the design reference, at most 60 KB.
-- [ ] Automatic browser tests with the mock device, screenshots checked against the design table.
+- [x] All pages and the first-run assistant, following the design reference, at most 60 KB.
+- [x] Automatic browser tests with the mock device, screenshots checked against the design table.
 
 **M7: MQTT**
 
@@ -431,6 +431,9 @@ Tools read them directly. Their content is never printed, logged or committed.
 
 Newest entry first: date, milestone, what was decided or measured, and why.
 
+- **2026-12-26, M8, on the PC only:** In Home Assistant 2026.12.3 (Docker) against the pretend router: setup, wrong password, one sensor per value plus the update entity, update button, redacted diagnostics download, login again after a revoked token, removal. 18 unit tests (they cover network discovery, which Docker cannot show), hassfest and HACS validation pass. Not yet tried with the board.
+- **2026-12-26, M6:** All pages and the first-run steps, 18.8 KB compressed (limit 60 KB). Browser tests pass at 1280 and 390 px in light and dark with the pretend router; screenshots checked against the design table. Phone menu wraps instead of scrolling.
+- **2026-12-26, M5:** PC tests cover the rate calculations including counter overflow, the 24-hour history, health rating, radio switching rules including rapid switching, radio test verdict and channel choice. `tools/radio_bench.py` is written but **not run**: only one board is connected, so *Balanced* stays the default.
 - **2026-12-26, M1:** A fresh clone builds with `tools/build.sh --no-sign` (checked on the PC). The first run on GitHub passed: PC tests, firmware build, size limit (68 % of the slot) and secret search. A `util` component (JSON and hex) was added to the structure.
 
 - **2026-12-26, M0, measured on the XIAO ESP32-C6 (rev v0.2, 4 MB):** Board identified by chip type and address. Full flash backup made and verified, kept outside the repository. Firmware size 1,380,352 bytes signed (slot 2,031,616). With a stored network: Wi-Fi address after 7 s, border router started after 7 s, Thread leader 15 s after start; 217,740 bytes of memory free right after start. The one-hour value is not yet measured.
