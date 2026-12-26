@@ -130,5 +130,6 @@ How much the modes differ has not been measured yet.
 
 - The web page is not encrypted (plain `http`). Use it only in your own home network, and never make it reachable from the internet.
 - The Thread dataset contains the key of your network. Treat it like a password.
+- Changing the admin password does not remove the access keys you created for Home Assistant. Remove them on the Thread network and Settings pages.
 - Forgot the admin password? Hold the button for 12 seconds. This erases everything, including the Thread network. Save the dataset first if you still can.
 - The diagnostic file contains no passwords, keys, tokens or Wi-Fi name. Look through it before you post it anyway.
