@@ -6,6 +6,7 @@
 #include <string.h>
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "lwip/sockets.h"
 #include "auth.h"
 #include "web_assets.h"
 
@@ -47,7 +48,7 @@ static const char *status_text(int status)
     }
 }
 
-static void common_headers(httpd_req_t *req)
+void api_security_headers(httpd_req_t *req)
 {
     httpd_resp_set_hdr(req, "X-Content-Type-Options", "nosniff");
     httpd_resp_set_hdr(req, "X-Frame-Options", "DENY");
@@ -57,7 +58,7 @@ static void common_headers(httpd_req_t *req)
 
 esp_err_t api_send(httpd_req_t *req, int status, const char *json)
 {
-    common_headers(req);
+    api_security_headers(req);
     httpd_resp_set_status(req, status_text(status));
     httpd_resp_set_type(req, "application/json");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
@@ -142,10 +143,38 @@ const char *api_string(const cJSON *object, const char *name)
     return cJSON_IsString(item) ? item->valuestring : NULL;
 }
 
+size_t api_local_address(httpd_req_t *req, uint8_t address[16])
+{
+    struct sockaddr_in6 local;
+    socklen_t length = sizeof(local);
+    if (getsockname(httpd_req_to_sockfd(req), (struct sockaddr *)&local, &length) != 0) {
+        return 0;
+    }
+    if (local.sin6_family == AF_INET) {
+        memcpy(address, &((struct sockaddr_in *)&local)->sin_addr, 4);
+        return 4;
+    }
+    const uint8_t *bytes = (const uint8_t *)&local.sin6_addr;
+    static const uint8_t MAPPED[12] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff};  // IPv4 inside IPv6
+    if (memcmp(bytes, MAPPED, sizeof(MAPPED)) == 0) {
+        memcpy(address, bytes + 12, 4);
+        return 4;
+    }
+    memcpy(address, bytes, 16);
+    return 16;
+}
+
+bool api_from_hotspot(httpd_req_t *req)
+{
+    static const uint8_t HOTSPOT[4] = {192, 168, 4, 1};
+    uint8_t address[16];
+    return s_config.setup_mode && api_local_address(req, address) == 4 && memcmp(address, HOTSPOT, 4) == 0;
+}
+
 // Sends the refusal itself and returns false if the request may not proceed.
 static bool authorised(httpd_req_t *req, auth_level_t level)
 {
-    if (level == AUTH_PUBLIC || (level == AUTH_SETUP_OR_OWNER && s_config.setup_mode)) {
+    if (level == AUTH_PUBLIC || (level == AUTH_SETUP_OR_OWNER && api_from_hotspot(req))) {
         return true;
     }
     char value[256], id[AUTH_ID_LEN + 1];
@@ -200,7 +229,7 @@ static const route_t *find_route(int method, const char *path, size_t len, bool 
 
 static esp_err_t send_asset(httpd_req_t *req, const web_asset_t *asset)
 {
-    common_headers(req);
+    api_security_headers(req);
     httpd_resp_set_type(req, asset->type);
     httpd_resp_set_hdr(req, "Content-Encoding", "gzip");
     httpd_resp_set_hdr(req, "Cache-Control", "no-cache");

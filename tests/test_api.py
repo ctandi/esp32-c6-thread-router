@@ -24,6 +24,8 @@ async def test_token_and_values(socket_enabled) -> None:
             token = await api.create_token("test-password")
             assert router.tokens["integration"] == token
             assert not router.sessions
+            assert await RouterApi(session, "127.0.0.1", port, token).proves_identity()
+            assert not await RouterApi(session, "127.0.0.1", port, "f" * 64).proves_identity()
             own = RouterApi(session, "127.0.0.1", port, token)
             assert (await own.status())["values"]["health"]
             assert "latest" in await own.update_state()

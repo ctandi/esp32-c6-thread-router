@@ -12,7 +12,7 @@
       },
       "password": {
         "title": "Log in to {name}",
-        "description": "Enter the admin password of the router at {host}. Home Assistant uses it once to create its own access key and does not keep it.",
+        "description": "Enter the admin password of the router at {host}. Make sure that this is your router's address. Home Assistant uses it once to create its own access key and does not keep it.",
         "data": {
           "password": "Admin password"
         }

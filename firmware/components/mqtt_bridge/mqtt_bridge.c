@@ -225,6 +225,9 @@ static void publish_task(void *arg)
 
 void mqtt_bridge_apply(void)
 {
+    if (!s_lock) {
+        return;  // not started, in setup mode
+    }
     xSemaphoreTake(s_lock, portMAX_DELAY);
     if (s_client) {
         if (s_connected) {

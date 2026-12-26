@@ -10,9 +10,14 @@ On a board this changes settings and creates access tokens. Use a test board.
 """
 
 import argparse
+import hashlib
+import hmac
 import http.client
+import ipaddress
 import pathlib
 import re
+import secrets
+import socket
 import sys
 import urllib.parse
 
@@ -85,6 +90,27 @@ def test_host_header(url):
     check(status == 421, f"a foreign Host name gave {status}, expected 421")
 
 
+def test_deep_nesting(url):
+    """A request made to overflow the parser must be refused, and the router must stay up."""
+    anonymous = Router(url)
+    body = b'{"password":' + b"[" * 2000 + b"]" * 2000 + b"}"
+    status = anonymous.request("POST", "/router/v1/login", raw=body, headers={"Content-Type": "application/json"})[0]
+    check(status == 400, f"deeply nested JSON gave {status}, expected 400")
+    before = anonymous.api("GET", "info")[0]
+    check(before == 200, "the router still answers after deeply nested JSON")
+
+
+def test_proof(url, token):
+    anonymous = Router(url)
+    nonce = secrets.token_bytes(16)
+    status, body, _ = anonymous.api("POST", "prove", {"nonce": nonce.hex()})
+    address = ipaddress.ip_address(socket.gethostbyname(urllib.parse.urlparse(url).hostname)).packed
+    key = hashlib.sha256(token.encode()).digest()
+    expected = hmac.new(key, b"esp-thread-router identity v1" + nonce + address, hashlib.sha256).hexdigest()
+    check(status == 200 and body.get("proof") == expected, f"the router proves it holds the token ({status})")
+    check(anonymous.api("POST", "prove", {"nonce": "zz"})[0] == 400, "a bad nonce is refused")
+
+
 def test_owner(url, password):
     owner = Router(url)
     owner.log_in(password)
@@ -132,6 +158,7 @@ def test_tokens(url, owner):
     otbr = created["token"]
     check(created["url"].startswith("http://ha:") and otbr in created["url"], "address for Home Assistant")
 
+    test_proof(url, integration)
     bearer = {"Authorization": "Bearer " + integration}
     check(anonymous.api("GET", "status", headers=bearer)[0] == 200, "integration token reads the status")
     for name in ("settings", "tokens", "session"):
@@ -167,6 +194,7 @@ def test_tokens(url, owner):
         check(owner.api("DELETE", "tokens/" + name)[0] == 200, f"revoke {name}")
     check(anonymous.api("GET", "status", headers={"Authorization": "Bearer " + integration})[0] == 401,
           "a revoked token no longer works")
+    check(anonymous.api("POST", "prove", {"nonce": "0" * 32})[0] == 404, "no proof without a token")
 
 
 def test_guessing(url, password):
@@ -190,6 +218,7 @@ def main():
     test_tables()
     setup_mode = Router(url).api("GET", "info")[1]["wifi_setup"]
     test_without_login(url, setup_mode)
+    test_deep_nesting(url)
     if not server:
         test_host_header(url)  # the mock does not check the name
     owner = test_owner(url, password)

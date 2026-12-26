@@ -327,6 +327,11 @@ def updates():
     check("a damaged download is refused", bool(error) and error != "timeout", error)
     check("... and nothing changed", unchanged(base))
 
+    server.offer("99.0.0", image)
+    error, _ = install(router, seconds=300)
+    check("a release offered under another version number is refused", "version" in error.lower(), error)
+    check("... and nothing changed", unchanged(base))
+
     server.offer(good, image, sha256="0" * 64)
     error, _ = install(router, seconds=300)
     check("a download with the wrong checksum is refused", "checksum" in error.lower(), error)

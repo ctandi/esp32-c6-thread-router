@@ -55,6 +55,16 @@ async def test_known_router_with_a_new_address(hass: HomeAssistant, router) -> N
     assert entry.data["host"] == "192.0.2.10"
 
 
+async def test_stranger_with_a_known_id(hass: HomeAssistant, router) -> None:
+    """Someone announces our router's ID from another address and cannot prove anything."""
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="a1b2c3", data={"host": "192.0.2.99", "port": 80, "token": "t"})
+    entry.add_to_hass(hass)
+    router["proof"].return_value = False
+    result = await start(hass, SOURCE_ZEROCONF, FOUND)
+    assert result["reason"] == "already_configured"
+    assert entry.data["host"] == "192.0.2.99"
+
+
 @pytest.mark.parametrize(
     ("error", "shown"),
     [(AuthError, "invalid_auth"), (TooManyAttempts, "too_many_attempts"),

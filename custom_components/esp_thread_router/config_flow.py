@@ -71,8 +71,15 @@ class RouterConfigFlow(ConfigFlow, domain=DOMAIN):
         except RouterError:
             return self.async_abort(reason="cannot_connect")
         await self.async_set_unique_id(info["id"])
-        # A router that got a new address keeps working.
-        self._abort_if_unique_id_configured(updates={CONF_HOST: self._host, CONF_PORT: self._port})
+        # A router that got a new address keeps working. The announcement alone is not trusted:
+        # the address only changes if the router there proves that it is the one we know.
+        updates = None
+        entry = self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, info["id"])
+        if entry and entry.data[CONF_HOST] != self._host:
+            known = RouterApi(async_get_clientsession(self.hass), self._host, self._port, entry.data[CONF_TOKEN])
+            if await known.proves_identity():
+                updates = {CONF_HOST: self._host, CONF_PORT: self._port}
+        self._abort_if_unique_id_configured(updates=updates)
         self._name = info.get("name") or self._name
         self.context["title_placeholders"] = {"name": f"{self._name} ({info.get('hostname', info['id'])})"}
         return await self.async_step_password()

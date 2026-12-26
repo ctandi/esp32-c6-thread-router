@@ -99,7 +99,7 @@ static void test_outage_step(void *arg)
         ESP_LOGW(TAG, "Test: the Wi-Fi network is gone now");
         memcpy(ssid, s_config.sta.ssid, sizeof(ssid));
         memset(s_config.sta.ssid, 0, sizeof(s_config.sta.ssid));
-        strcpy((char *)s_config.sta.ssid, "test-network-that-does-not-exist");
+        strcpy((char *)s_config.sta.ssid, "no-such-network-etr-test");
         esp_wifi_disconnect();
         esp_timer_start_once(timer, CONFIG_ROUTER_TEST_WIFI_OUTAGE * 1000000ULL);
     } else {

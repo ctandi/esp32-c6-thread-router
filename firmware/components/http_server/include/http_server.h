@@ -4,6 +4,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include "cJSON.h"
 #include "esp_http_server.h"
 
@@ -42,6 +43,12 @@ bool http_server_integration_active(void);
 void api_register(void);
 
 // --- helpers for handlers ---
+// The router's own address this request came in on: 4 or 16 bytes, 0 if unknown.
+size_t api_local_address(httpd_req_t *req, uint8_t address[16]);
+// True if the setup hotspot is on and the request came through it, not through the home network.
+bool api_from_hotspot(httpd_req_t *req);
+// The security headers, for handlers that send their answer in pieces.
+void api_security_headers(httpd_req_t *req);
 esp_err_t api_send(httpd_req_t *req, int status, const char *json);
 esp_err_t api_send_error(httpd_req_t *req, int status, const char *message);
 esp_err_t api_send_ok(httpd_req_t *req);

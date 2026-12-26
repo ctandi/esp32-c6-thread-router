@@ -27,6 +27,16 @@ paths:
       security: []
       requestBody: {description: "JSON members: password", content: {application/json: {}}}
       responses: {"200": {description: Done}}
+  /router/v1/prove:
+    post:
+      summary: "Proof that this router holds the integration token, without sending it"
+      description: |
+        Answers {"proof": HMAC-SHA256(key, "esp-thread-router identity v1" + nonce + address)} as hex,
+        with key = SHA-256 of the integration token, nonce = the 16 bytes sent and address = the
+        router's own IP address (4 or 16 bytes) the request came in on. 404 without such a token.
+      security: []
+      requestBody: {description: "JSON members: nonce (32 hex characters)", content: {application/json: {}}}
+      responses: {"200": {description: Done}, "404": {description: No integration token}}
   /router/v1/login:
     post:
       summary: "Start a session; answers with the CSRF value and sets the cookie"

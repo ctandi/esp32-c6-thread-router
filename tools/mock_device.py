@@ -14,6 +14,9 @@ has to be checked on a board (tools/api_test.py works against both).
 import argparse
 import base64
 import copy
+import hashlib
+import hmac
+import ipaddress
 import json
 import pathlib
 import secrets
@@ -215,6 +218,12 @@ def build_tlvs(fields, base):
     return b"".join(bytes([k, len(v)]) + v for k, v in tlvs.items()).hex()
 
 
+def nesting(value):
+    if isinstance(value, dict):
+        value = list(value.values())
+    return 1 + max(map(nesting, value), default=0) if isinstance(value, list) else 0
+
+
 def setting_ok(key, value):
     """The same limits as the firmware applies."""
     if key == "name":
@@ -269,9 +278,9 @@ class Handler(BaseHTTPRequestHandler):
             return None
         try:
             data = json.loads(self.body)
-            if not isinstance(data, dict):
+            if not isinstance(data, dict) or nesting(data) > 16:  # the firmware's limit
                 raise ValueError
-        except ValueError:
+        except (ValueError, RecursionError):
             self.error(400, "The request is not valid JSON.")
             return None
         return data
@@ -348,6 +357,21 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(200, {"product": "esp-thread-router", "name": r.settings["name"], "id": "a1b2c3",
                          "hostname": "thread-router-b2c3", "version": VERSION, "password_set": r.password is not None,
                          "setup_allowed": r.password is None, "wifi_setup": r.scenario == "wifi"})
+
+    def post_prove(self):
+        data = self.json_body()
+        if data is None:
+            return
+        nonce = str(data.get("nonce", ""))
+        if len(nonce) != 32 or any(c not in "0123456789abcdefABCDEF" for c in nonce):
+            return self.error(400, "Send a nonce of 32 hex characters.")
+        token = self.router.tokens.get("integration")
+        if not token:
+            return self.error(404, "Not found.")
+        address = ipaddress.ip_address(self.connection.getsockname()[0]).packed
+        message = b"esp-thread-router identity v1" + bytes.fromhex(nonce) + address
+        key = hashlib.sha256(token.encode()).digest()
+        self.reply(200, {"proof": hmac.new(key, message, hashlib.sha256).hexdigest()})
 
     def post_setup(self):
         if self.router.password is not None:
@@ -661,6 +685,7 @@ V = "/router/v1/"
 ROUTES = [
     ("GET", V + "info", "public", "get_info"),
     ("POST", V + "setup", "public", "post_setup"),
+    ("POST", V + "prove", "public", "post_prove"),
     ("POST", V + "login", "public", "post_login"),
     ("GET", V + "session", "owner", "get_session"),
     ("POST", V + "logout", "owner", "post_logout"),

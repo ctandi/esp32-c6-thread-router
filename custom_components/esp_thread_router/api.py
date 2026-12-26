@@ -4,6 +4,10 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import hmac
+import ipaddress
+import secrets
 from typing import Any
 
 import aiohttp
@@ -11,6 +15,7 @@ import aiohttp
 from .const import PRODUCT
 
 TIMEOUT = aiohttp.ClientTimeout(total=20)
+PROOF_CONTEXT = b"esp-thread-router identity v1"
 
 
 class RouterError(Exception):
@@ -39,15 +44,22 @@ class RouterApi:
     def __init__(self, session: aiohttp.ClientSession, host: str, port: int = 80, token: str | None = None) -> None:
         """Remember where the router is."""
         self._session = session
+        self._host = host
         bracketed = f"[{host}]" if ":" in host else host
         self.url = f"http://{bracketed}" + ("" if port == 80 else f":{port}")
         self._token = token
 
     async def _request(
-        self, method: str, path: str, *, json: dict[str, Any] | None = None, headers: dict[str, str] | None = None
+        self,
+        method: str,
+        path: str,
+        *,
+        json: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
+        anonymous: bool = False,
     ) -> tuple[Any, aiohttp.ClientResponse]:
         headers = dict(headers or {})
-        if self._token:
+        if self._token and not anonymous:
             headers["Authorization"] = f"Bearer {self._token}"
         try:
             async with self._session.request(
@@ -74,6 +86,25 @@ class RouterApi:
         if not isinstance(data, dict) or data.get("product") != PRODUCT or not data.get("id"):
             raise NotARouter("This is not an ESP Thread Router")
         return data
+
+    async def proves_identity(self) -> bool:
+        """True if what answers here is the router that issued our token.
+
+        Anyone on the network can announce a router with a known ID. The token is not
+        sent: the router proves that it holds the token's hash, and includes its own
+        address, so passing the question on to the real router does not work.
+        """
+        if not self._token:
+            return False
+        try:
+            address = ipaddress.ip_address(self._host.split("%")[0]).packed
+            nonce = secrets.token_bytes(16)
+            data, _ = await self._request("POST", "prove", json={"nonce": nonce.hex()}, anonymous=True)
+            key = hashlib.sha256(self._token.encode()).digest()
+            expected = hmac.new(key, PROOF_CONTEXT + nonce + address, hashlib.sha256).hexdigest()
+            return hmac.compare_digest(expected, str(data["proof"]))
+        except (RouterError, ValueError, KeyError, TypeError):
+            return False
 
     async def create_token(self, password: str) -> str:
         """Log in with the admin password, create our own token and log out again.

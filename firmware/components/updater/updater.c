@@ -215,6 +215,9 @@ static const char *download(const manifest_t *m)
     esp_app_desc_t description;
     if (esp_https_ota_get_img_desc(ota, &description) != ESP_OK || !same_project(&description)) {
         error = "This is not a firmware for this router.";
+    } else if (strncmp(description.version, m->version, sizeof(description.version)) != 0) {
+        // The list is not signed. Without this an old release could be offered as a new one.
+        error = "The firmware is not the version the update list names.";
     }
     while (!error) {
         esp_err_t err = esp_https_ota_perform(ota);
@@ -318,6 +321,8 @@ esp_err_t updater_upload_begin(size_t size)
     esp_err_t err = esp_ota_begin(s_upload_partition, OTA_WITH_SEQUENTIAL_WRITES, &s_upload);
     if (err != ESP_OK) {
         xSemaphoreGive(s_busy);
+    } else {
+        set_state(UPDATE_DOWNLOADING, NULL);
     }
     return err;
 }
@@ -347,6 +352,7 @@ esp_err_t updater_upload_finish(void)
     if (err != ESP_OK) {
         events_add("The uploaded file was refused");
     }
+    set_state(err == ESP_OK ? UPDATE_RESTARTING : UPDATE_IDLE, NULL);
     xSemaphoreGive(s_busy);
     return err;
 }
@@ -354,6 +360,7 @@ esp_err_t updater_upload_finish(void)
 void updater_upload_abort(void)
 {
     esp_ota_abort(s_upload);
+    set_state(UPDATE_IDLE, NULL);
     xSemaphoreGive(s_busy);
 }
 

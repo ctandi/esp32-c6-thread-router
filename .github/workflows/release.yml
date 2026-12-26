@@ -24,7 +24,13 @@ jobs:
           test -f "docs/releases/$version.md" || { echo "::error::docs/releases/$version.md is missing"; exit 1; }
       - name: Tests
         run: firmware/test/run.sh
-      - name: Build and sign
+      - name: Build
+        run: |
+          ROUTER_VERSION="${GITHUB_REF_NAME#v}" tools/build.sh --no-sign
+          tools/check_size.py
+      # The key is only present in this step, which runs nothing from the repository:
+      # just Espressif's signing tool from a fixed image, without network access.
+      - name: Sign
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
         run: |
@@ -32,8 +38,11 @@ jobs:
           trap 'rm -f "$key"' EXIT
           test -n "$SIGNING_KEY" || { echo "::error::the SIGNING_KEY secret is missing"; exit 1; }
           (umask 077; printf '%s\n' "$SIGNING_KEY" > "$key")
-          SIGNING_KEY_FILE="$key" ROUTER_VERSION="${GITHUB_REF_NAME#v}" tools/build.sh
-          tools/check_size.py
+          docker run --rm --network none -u "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$PWD/firmware/build:/build" -v "$key:/signing-key.pem:ro" \
+            espressif/idf@sha256:aa17bee083eb2dddc80b9e42303da1b37c2339cec539fcb38ebf32c5c3e5cafe \
+            espsecure.py sign_data --version 2 --keyfile /signing-key.pem \
+            --output /build/esp-thread-router-signed.bin /build/esp-thread-router.bin
       - name: Collect the files
         run: |
           mkdir dist

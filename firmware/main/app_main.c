@@ -109,6 +109,17 @@ static void print_status(void)
            (int)s.thread.role, diag_restart_reason());
 }
 
+// What the light should show while the router runs normally.
+static led_state_t led_now(bool br_started)
+{
+    static update_status_t update;
+    updater_get_status(&update);
+    if (update.state == UPDATE_DOWNLOADING || update.state == UPDATE_RESTARTING) {
+        return LED_UPDATING;
+    }
+    return br_started && net_wifi_is_connected() ? LED_RUNNING : LED_CONNECTING;
+}
+
 void app_main(void)
 {
     // These would write the Wi-Fi name and nearby addresses to the USB log,
@@ -174,14 +185,16 @@ void app_main(void)
 #endif
 
     bool br_started = false;
-    for (;;) {
-        // Wake up when Wi-Fi is ready for the first time, or once a minute.
-        if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(60000)) && !br_started && !setup) {
+    for (uint32_t second = 1;; second++) {
+        // Wake up when Wi-Fi is ready for the first time, or once a second for the light.
+        if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(1000)) && !br_started && !setup) {
             br_started = tbr_start_border_router(net_wifi_sta_netif(), settings.name) == ESP_OK;
-            if (br_started) {
-                board_set_led(LED_RUNNING);
-            }
         }
-        print_status();
+        if (!setup) {
+            board_set_led(led_now(br_started));
+        }
+        if (second % 60 == 0) {
+            print_status();
+        }
     }
 }

@@ -26,10 +26,11 @@ def router() -> Generator[dict[str, AsyncMock]]:
     base = "custom_components.esp_thread_router.api.RouterApi."
     with (
         patch(base + "info", AsyncMock(return_value=dict(INFO))) as info,
+        patch(base + "proves_identity", AsyncMock(return_value=True)) as proof,
         patch(base + "create_token", AsyncMock(return_value="new-token")) as create_token,
         patch(base + "status", AsyncMock(return_value=STATUS)) as status,
         patch(base + "update_state", AsyncMock(return_value=UPDATE)),
         patch(base + "install_update", AsyncMock()) as install,
         patch(base + "diagnostics", AsyncMock(return_value={"values": {"thread_network_name": "secret-net"}})),
     ):
-        yield {"info": info, "create_token": create_token, "status": status, "install": install}
+        yield {"info": info, "proof": proof, "create_token": create_token, "status": status, "install": install}

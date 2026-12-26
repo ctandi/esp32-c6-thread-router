@@ -10,3 +10,8 @@ endif()
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(esp-thread-router)
+
+# The JSON parser calls itself once per level of nesting and by default allows 1000 levels, which
+# overflows the web server's stack. Nothing we exchange is nested deeper than a few levels.
+idf_component_get_property(json_library json COMPONENT_LIB)
+target_compile_definitions(${json_library} PUBLIC CJSON_NESTING_LIMIT=16)

@@ -182,3 +182,10 @@ bool auth_token_matches(const char *name, const char *token)
     token_hash(token, given);
     return auth_equal(stored, given, HASH_LEN);
 }
+
+bool auth_token_prove(const char *name, const uint8_t *message, size_t length, uint8_t proof[32])
+{
+    uint8_t key[HASH_LEN];
+    return load_token(name, key) &&
+           mbedtls_md_hmac(mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), key, sizeof(key), message, length, proof) == 0;
+}

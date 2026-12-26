@@ -77,8 +77,37 @@ static esp_err_t get_info(httpd_req_t *req)
     jw_str(&w, "version", esp_app_get_description()->version);
     jw_bool(&w, "password_set", auth_password_is_set());
     jw_bool(&w, "setup_allowed", !auth_password_is_set() && uptime_s() < AUTH_SETUP_WINDOW_S);
-    jw_bool(&w, "wifi_setup", config->setup_mode);
+    jw_bool(&w, "wifi_setup", api_from_hotspot(req));
     return api_send_writer(req, &w);
+}
+
+// Lets the Home Assistant integration check that a router at a new address is really the one it
+// knows, before it sends its token there. The router's own address is part of the answer, so
+// passing the question on to the real router does not work.
+static esp_err_t post_prove(httpd_req_t *req)
+{
+    static const char CONTEXT[] = "esp-thread-router identity v1";
+    cJSON *json = api_read_json(req);
+    if (!json) {
+        return ESP_OK;
+    }
+    uint8_t message[sizeof(CONTEXT) - 1 + 16 + 16], proof[32];
+    memcpy(message, CONTEXT, sizeof(CONTEXT) - 1);
+    const char *nonce = api_string(json, "nonce");
+    bool ok = nonce && strlen(nonce) == 32 && hex_decode(nonce, 32, message + sizeof(CONTEXT) - 1, 16) == 16;
+    cJSON_Delete(json);
+    if (!ok) {
+        return api_send_error(req, 400, "Send a nonce of 32 hex characters.");
+    }
+    size_t address = api_local_address(req, message + sizeof(CONTEXT) - 1 + 16);
+    if (address == 0 ||
+        !auth_token_prove(AUTH_TOKEN_INTEGRATION, message, sizeof(CONTEXT) - 1 + 16 + address, proof)) {
+        return api_send_error(req, 404, "Not found.");
+    }
+    char text[65], body[80];
+    hex_encode(proof, sizeof(proof), text);
+    snprintf(body, sizeof(body), "{\"proof\":\"%s\"}", text);
+    return api_send(req, 200, body);
 }
 
 static esp_err_t start_session(httpd_req_t *req)
@@ -280,6 +309,7 @@ static esp_err_t get_topology(httpd_req_t *req)
         return api_send_error(req, 503, "Out of memory.");
     }
     tbr_get_map(map);
+    api_security_headers(req);
     httpd_resp_set_type(req, "application/json");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
     snprintf(piece, 2048, "{\"running\":%s,\"complete\":%s,\"routers\":[", map->running ? "true" : "false",
@@ -606,6 +636,7 @@ static esp_err_t get_events(httpd_req_t *req)
 static const route_t ROUTES[] = {
     {HTTP_GET, "/router/v1/info", AUTH_PUBLIC, get_info},
     {HTTP_POST, "/router/v1/setup", AUTH_PUBLIC, post_setup},
+    {HTTP_POST, "/router/v1/prove", AUTH_PUBLIC, post_prove},
     {HTTP_POST, "/router/v1/login", AUTH_PUBLIC, post_login},
     {HTTP_GET, "/router/v1/session", AUTH_OWNER, get_session},
     {HTTP_POST, "/router/v1/logout", AUTH_OWNER, post_logout},

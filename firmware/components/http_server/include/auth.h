@@ -3,6 +3,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include "esp_err.h"
 #include "auth_logic.h"
@@ -29,3 +30,6 @@ esp_err_t auth_token_create(const char *name, char token[AUTH_TOKEN_LEN + 1]);
 esp_err_t auth_token_revoke(const char *name);
 bool auth_token_exists(const char *name);
 bool auth_token_matches(const char *name, const char *token);
+// HMAC of a message, keyed with the stored hash of a token. Shows that this router holds the
+// token's hash without the token being sent. False if there is no such token.
+bool auth_token_prove(const char *name, const uint8_t *message, size_t length, uint8_t proof[32]);
