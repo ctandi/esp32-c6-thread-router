@@ -347,7 +347,7 @@ The plan is made to be carried out **in one run without questions**. If the run 
 
 **M5: Diagnostics and radio**
 
-- [ ] Snapshot, rates, 24-hour history, health rating, diagnostic file.
+- [x] Snapshot, rates, 24-hour history, health rating, diagnostic file.
 - [x] Interruptions by own Wi-Fi counted separately.
 - [ ] Radio modes, automatic rules, radio test, channel advisor.
 - [x] Tests on the PC for all calculations and rules, including counter overflow and rapid switching.
@@ -374,7 +374,7 @@ The plan is made to be carried out **in one run without questions**. If the run 
 - [x] Separate review of login, API and updates that looks only for security problems. Fix what it finds.
 - [x] Publish `v0.1.0-beta.1` as a pre-release. Check that the published files install on the board.
 - [x] Start a long-term test that writes restarts, memory and losses to a file.
-- [ ] Summary for the owner in plain language: what works, what does not, what was not tested.
+- [x] Summary for the owner in plain language: what works, what does not, what was not tested.
 
 ### 10.3 For the owner, afterwards
 
@@ -431,6 +431,7 @@ Tools read them directly. Their content is never printed, logged or committed.
 
 Newest entry first: date, milestone, what was decided or measured, and why.
 
+- **2026-12-26, first hour of the published beta on the board,** no Thread device attached: no restart, no Wi-Fi reconnect, free memory steady at 161 KB (lowest 101,924 bytes). 62 of 63 readings answered; one request timed out about 80 s after the start, with nothing in the event list. 16 % of Thread transmissions were cut off by Wi-Fi (379 attempts). Losses could not be measured without a device. **Open for the next version:** with a Wi-Fi signal around -75 dBm the health rating flips between Good and Fair; it needs different limits for getting worse and getting better.
 - **2026-12-26, M9:** `v0.1.0-beta.1` published as a pre-release with web flasher and update list. The published files, fetched from the web page, were written to the erased board: working network 31 s later, and the router reached GitHub to check for updates. Ten more restarts passed (20 to 22 s). The installer page was opened in a browser; installing through its button has not been tried. Publishing the page failed once, because GitHub accepts it only from `main`; the release now starts that job there. The long-term test writes to `long-test.csv` on the development PC (not in the repository).
 - **2026-12-26, M7 and M8, on the board:** `tools/mqtt_test.py` passes: 30 entities including the update, unavailable without the broker, back after restarts of broker and Home Assistant, gone while the integration has access and back afterwards. Encrypted MQTT connects with the right certificate and refuses a wrong one. The router announces `_esp-thread-router._tcp` and `_meshcop._udp` on the network. Home Assistant finding it by itself is only covered by unit tests, because Docker does not pass those announcements on.
 - **2026-12-26, M2 and M5, what stays open:** The setup hotspot has not been tried (the development PC has no Wi-Fi), nor the button and light. The radio test has not run, because no Thread device is connected; asking for one that does not exist is refused.
