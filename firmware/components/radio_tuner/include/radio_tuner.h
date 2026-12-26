@@ -33,6 +33,8 @@ void radio_tuner_init(bool radio_on);
 void radio_tuner_apply(void);
 // Transmissions cut off because Wi-Fi needed the radio, since start.
 uint32_t radio_tuner_interrupted(void);
+// Every time the driver reported that Wi-Fi took the radio, also while replying.
+uint32_t radio_tuner_breaks(void);
 bool radio_tuner_prefers_thread(void);
 // Call every few seconds with totals for the automatic mode.
 void radio_tuner_tick(uint32_t now_s, bool wifi_ok, uint32_t attempts, uint32_t interrupted, uint32_t unicast,

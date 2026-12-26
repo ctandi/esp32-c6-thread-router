@@ -497,6 +497,13 @@ static esp_err_t get_diagnostics(httpd_req_t *req)
     jw_int(&w, "cca_threshold", settings.cca_threshold);
     jw_bool(&w, "mqtt_enabled", settings.mqtt_enabled);
     diag_write_values(&w, &s);
+    jw_object(&w, "radio_counters");
+    jw_int(&w, "attempts", s.counters.tx_total + s.counters.tx_retry);
+    jw_int(&w, "cut_off_by_wifi", s.interrupted);
+    jw_int(&w, "wifi_breaks_all", radio_tuner_breaks());
+    jw_int(&w, "channel_not_available", s.counters.tx_err_cca);
+    jw_int(&w, "received", s.counters.rx_total);
+    jw_end_object(&w);
     size_t n = diag_get_history(hours, DIAG_HISTORY_HOURS);
     jw_array(&w, "hours");
     for (size_t i = 0; i < n; i++) {

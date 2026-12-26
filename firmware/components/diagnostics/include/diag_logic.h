@@ -10,8 +10,9 @@
 #define DIAG_SAMPLE_S 10
 #define DIAG_WINDOW_SAMPLES 31  // five minutes
 #define DIAG_HISTORY_HOURS 24
-// Below this many transmissions the loss figures mean nothing.
-#define DIAG_MIN_ATTEMPTS 20
+// Below this many transmissions in five minutes the rating does not judge the loss figures. A
+// router without devices sends about 25, where a few cut-off ones would flip the rating.
+#define DIAG_MIN_ATTEMPTS 50
 
 // Totals since start. They may wrap around.
 typedef struct {

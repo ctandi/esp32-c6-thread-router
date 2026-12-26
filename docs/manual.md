@@ -126,6 +126,8 @@ What helps:
 
 How much the modes differ has not been measured yet.
 
+The health rating looks at the last five minutes. With hardly any Thread traffic, for example before you have added a device, it cannot judge how much gets lost and only checks the rest.
+
 ## Keeping it safe
 
 - The web page is not encrypted (plain `http`). Use it only in your own home network, and never make it reachable from the internet.
