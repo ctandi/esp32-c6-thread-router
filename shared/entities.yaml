@@ -1,0 +1,55 @@
+# The single list of all diagnostics. tools/generate_entities.py creates from it:
+#   the firmware table, the Home Assistant integration table and docs/entities.md.
+# Run the generator after changing this file.
+#
+# kind: number or text. unit, class and state follow Home Assistant.
+# main: true shows the value without the "diagnostic" label in Home Assistant.
+# off: true means Home Assistant creates it disabled.
+
+- {key: health, name: Health, kind: text, main: true, help: "Good, Fair or Poor"}
+- {key: health_reason, name: Health reason, kind: text, main: true, help: "One sentence explaining the health rating"}
+- {key: lost_messages, name: Lost Thread messages, kind: number, unit: "%", state: measurement, main: true,
+   help: "Messages given up after all repeats, last 5 minutes"}
+- {key: interrupted_by_wifi, name: Interrupted by own Wi-Fi, kind: number, unit: "%", state: measurement, main: true,
+   help: "Thread transmissions cut off because the router's own Wi-Fi needed the radio"}
+- {key: channel_busy, name: Thread channel busy, kind: number, unit: "%", state: measurement,
+   help: "Transmissions where the channel was taken by others"}
+- {key: retries, name: Repeated transmissions, kind: number, unit: "%", state: measurement,
+   help: "Repeats per message"}
+- {key: damaged_frames, name: Damaged packets received, kind: number, unit: "%", state: measurement,
+   help: "Received packets with errors"}
+- {key: thread_role, name: Thread role, kind: text, help: "leader, router, child, detached or disabled"}
+- {key: thread_channel, name: Thread channel, kind: number, help: "11 to 26"}
+- {key: thread_network_name, name: Thread network name, kind: text, help: "Name of the Thread network"}
+- {key: thread_devices, name: Thread devices, kind: number, state: measurement, main: true,
+   help: "Devices that registered a name with the router"}
+- {key: thread_neighbors, name: Direct Thread neighbours, kind: number, state: measurement,
+   help: "Devices this router talks to directly"}
+- {key: thread_children, name: Thread child devices, kind: number, state: measurement,
+   help: "Mostly battery devices attached to this router"}
+- {key: thread_routers, name: Thread routers, kind: number, state: measurement, help: "Routers in the network, including this one"}
+- {key: other_border_routers, name: Other border routers, kind: number, state: measurement,
+   help: "Other border routers seen on the home network"}
+- {key: thread_rx_packets, name: Thread packets received, kind: number, state: total_increasing, off: true,
+   help: "Since start"}
+- {key: thread_tx_packets, name: Thread packets sent, kind: number, state: total_increasing, off: true,
+   help: "Since start"}
+- {key: routed_in_packets, name: Packets into Thread, kind: number, state: total_increasing, off: true,
+   help: "Forwarded from the home network"}
+- {key: routed_out_packets, name: Packets out of Thread, kind: number, state: total_increasing, off: true,
+   help: "Forwarded to the home network"}
+- {key: wifi_signal, name: Wi-Fi signal, kind: number, unit: dBm, class: signal_strength, state: measurement,
+   help: "Closer to zero is better"}
+- {key: wifi_channel, name: Wi-Fi channel, kind: number, help: "1 to 14"}
+- {key: wifi_reconnects, name: Wi-Fi reconnects, kind: number, state: total_increasing, help: "Since start"}
+- {key: uptime, name: Running time, kind: number, unit: s, class: duration, state: total_increasing, off: true,
+   help: "Seconds since start"}
+- {key: free_memory, name: Free memory, kind: number, unit: B, class: data_size, state: measurement, off: true,
+   help: "Free memory now"}
+- {key: lowest_free_memory, name: Lowest free memory, kind: number, unit: B, class: data_size, state: measurement,
+   off: true, help: "Least free memory since start"}
+- {key: temperature, name: Chip temperature, kind: number, unit: "°C", class: temperature, state: measurement,
+   help: "Inside the chip, not the room"}
+- {key: restart_reason, name: Last restart reason, kind: text, help: "Why the router started"}
+- {key: radio_mode, name: Radio mode, kind: text, help: "Balanced, Prefer Thread or Automatic"}
+- {key: radio_priority, name: Radio priority now, kind: text, help: "What is in use at the moment"}

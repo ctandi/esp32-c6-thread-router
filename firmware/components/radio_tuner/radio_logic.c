@@ -55,6 +55,25 @@ radio_action_t radio_auto_step(radio_auto_t *s, const radio_auto_input_t *in, co
     return RADIO_KEEP;
 }
 
+radio_verdict_t radio_test_verdict(const radio_test_side_t *a, const radio_test_side_t *b)
+{
+    if (a->sent < 30 || b->sent < 30) {
+        return RADIO_TEST_NO_DIFFERENCE;
+    }
+    double loss_a = 1.0 - (double)a->received / a->sent;
+    double loss_b = 1.0 - (double)b->received / b->sent;
+    double diff = loss_a - loss_b;
+    double variance = loss_a * (1 - loss_a) / a->sent + loss_b * (1 - loss_b) / b->sent;
+    // Two standard errors, compared without a square root.
+    if (diff < 0.01 && diff > -0.01) {
+        return RADIO_TEST_NO_DIFFERENCE;
+    }
+    if (diff * diff <= 4 * variance) {
+        return RADIO_TEST_NO_DIFFERENCE;
+    }
+    return diff > 0 ? RADIO_TEST_THREAD_BETTER : RADIO_TEST_BALANCED_BETTER;
+}
+
 bool radio_overlaps_wifi(int wifi_channel, int thread_channel)
 {
     if (wifi_channel < 1 || wifi_channel > 14) {

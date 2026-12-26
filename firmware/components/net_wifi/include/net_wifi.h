@@ -37,5 +37,9 @@ void net_wifi_get_info(wifi_info_t *out);
 bool net_wifi_try(const char *ssid, const char *password, uint32_t timeout_ms);
 // Returns the number of networks found, strongest first.
 int net_wifi_scan(wifi_ap_t *out, int max);
+// Pings the home router once; the answer is used by net_wifi_gateway_ok().
+void net_wifi_check_gateway(void);
+// False after two unanswered checks in a row.
+bool net_wifi_gateway_ok(void);
 // Disconnects and stays away for some time, for tests.
 void net_wifi_pause(uint32_t seconds);

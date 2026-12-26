@@ -142,6 +142,8 @@ void tbr_get_state(tbr_state_t *out);
 void tbr_get_counters(tbr_counters_t *out);
 size_t tbr_get_neighbors(tbr_neighbor_t *out, size_t max);
 size_t tbr_get_hosts(tbr_host_t *out, size_t max);
+// Devices that registered a name with the router.
+size_t tbr_count_hosts(void);
 
 // pending selects the pending dataset. Returns ESP_ERR_NOT_FOUND if there is none.
 esp_err_t tbr_get_dataset_tlvs(bool pending, uint8_t *tlvs, size_t *len);

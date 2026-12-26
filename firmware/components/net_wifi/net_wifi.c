@@ -11,6 +11,7 @@
 #include "esp_netif.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
+#include "ping/ping_sock.h"
 #include "backoff.h"
 #include "events.h"
 
@@ -274,6 +275,47 @@ int net_wifi_scan(wifi_ap_t *out, int max)
     }
     qsort(out, n, sizeof(out[0]), by_signal);
     return n;
+}
+
+static esp_ping_handle_t s_ping;
+static volatile uint32_t s_ping_failures;
+
+static void on_ping_end(esp_ping_handle_t ping, void *arg)
+{
+    uint32_t received = 0;
+    esp_ping_get_profile(ping, ESP_PING_PROF_REPLY, &received, sizeof(received));
+    s_ping_failures = received ? 0 : s_ping_failures + 1;
+}
+
+void net_wifi_check_gateway(void)
+{
+    static uint32_t gateway;
+    esp_netif_ip_info_t ip;
+    if (!s_connected || esp_netif_get_ip_info(s_sta, &ip) != ESP_OK) {
+        return;
+    }
+    if (s_ping && gateway != ip.gw.addr) {
+        esp_ping_delete_session(s_ping);
+        s_ping = NULL;
+    }
+    if (s_ping == NULL) {
+        esp_ping_config_t config = ESP_PING_DEFAULT_CONFIG();
+        gateway = ip.gw.addr;
+        config.target_addr.type = IPADDR_TYPE_V4;
+        config.target_addr.u_addr.ip4.addr = gateway;
+        config.count = 1;
+        const esp_ping_callbacks_t callbacks = {.on_ping_end = on_ping_end};
+        if (esp_ping_new_session(&config, &callbacks, &s_ping) != ESP_OK) {
+            s_ping = NULL;
+            return;
+        }
+    }
+    esp_ping_start(s_ping);
+}
+
+bool net_wifi_gateway_ok(void)
+{
+    return s_ping_failures < 2;
 }
 
 static esp_timer_handle_t s_pause_timer;

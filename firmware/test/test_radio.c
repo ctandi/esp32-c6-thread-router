@@ -41,6 +41,15 @@ int main(void)
     }
     CHECK(step(lost_at + RADIO_BLOCK_S + P, true, 1000, 900, 0) == RADIO_GO_THREAD);
 
+    radio_test_side_t a = {.sent = 300, .received = 270}, b = {.sent = 300, .received = 297};
+    CHECK(radio_test_verdict(&a, &b) == RADIO_TEST_THREAD_BETTER);
+    CHECK(radio_test_verdict(&b, &a) == RADIO_TEST_BALANCED_BETTER);
+    a.received = 296;
+    CHECK(radio_test_verdict(&a, &b) == RADIO_TEST_NO_DIFFERENCE);
+    a.sent = 10;
+    a.received = 0;
+    CHECK(radio_test_verdict(&a, &b) == RADIO_TEST_NO_DIFFERENCE);  // too little data
+
     CHECK(radio_overlaps_wifi(1, 11) && radio_overlaps_wifi(1, 14) && !radio_overlaps_wifi(1, 15));
     CHECK(radio_overlaps_wifi(13, 25) && !radio_overlaps_wifi(13, 15));
     CHECK(!radio_overlaps_wifi(0, 15));

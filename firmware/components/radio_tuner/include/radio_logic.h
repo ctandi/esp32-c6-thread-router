@@ -35,6 +35,18 @@ void radio_auto_init(radio_auto_t *state, uint32_t now_s);
 radio_action_t radio_auto_step(radio_auto_t *state, const radio_auto_input_t *in, const char **reason,
                                bool *period_over);
 
+typedef struct {
+    uint32_t sent;
+    uint32_t received;
+    uint32_t total_ms;  // round trip times of the received ones added up
+} radio_test_side_t;
+
+typedef enum { RADIO_TEST_NO_DIFFERENCE, RADIO_TEST_BALANCED_BETTER, RADIO_TEST_THREAD_BETTER } radio_verdict_t;
+
+// Compares the losses of the two modes. Only calls one better if the difference
+// is at least 1 % and larger than chance explains.
+radio_verdict_t radio_test_verdict(const radio_test_side_t *balanced, const radio_test_side_t *prefer_thread);
+
 // Whether a Wi-Fi channel (1..14) covers a Thread channel (11..26).
 bool radio_overlaps_wifi(int wifi_channel, int thread_channel);
 // Picks a quiet Thread channel. rssi[0] is channel 11, -128 means not measured.

@@ -301,6 +301,21 @@ size_t tbr_get_hosts(tbr_host_t *out, size_t max)
     return n;
 }
 
+size_t tbr_count_hosts(void)
+{
+    if (!s_started) {
+        return 0;
+    }
+    size_t n = 0;
+    OT_LOCK();
+    const otSrpServerHost *host = NULL;
+    while ((host = otSrpServerGetNextHost(ot(), host)) != NULL) {
+        n += !otSrpServerHostIsDeleted(host);
+    }
+    OT_UNLOCK();
+    return n;
+}
+
 esp_err_t tbr_get_dataset_tlvs(bool pending, uint8_t *tlvs, size_t *len)
 {
     if (!s_started) {
