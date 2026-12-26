@@ -370,10 +370,10 @@ The plan is made to be carried out **in one run without questions**. If the run 
 
 **M9: Beta release**
 
-- [ ] Web flasher on GitHub Pages, manual, troubleshooting, list of tested boards.
-- [ ] Separate review of login, API and updates that looks only for security problems. Fix what it finds.
-- [ ] Publish `v0.1.0-beta.1` as a pre-release. Check that the published files install on the board.
-- [ ] Start a long-term test that writes restarts, memory and losses to a file.
+- [x] Web flasher on GitHub Pages, manual, troubleshooting, list of tested boards.
+- [x] Separate review of login, API and updates that looks only for security problems. Fix what it finds.
+- [x] Publish `v0.1.0-beta.1` as a pre-release. Check that the published files install on the board.
+- [x] Start a long-term test that writes restarts, memory and losses to a file.
 - [ ] Summary for the owner in plain language: what works, what does not, what was not tested.
 
 ### 10.3 For the owner, afterwards
@@ -431,6 +431,7 @@ Tools read them directly. Their content is never printed, logged or committed.
 
 Newest entry first: date, milestone, what was decided or measured, and why.
 
+- **2026-12-26, M9:** `v0.1.0-beta.1` published as a pre-release with web flasher and update list. The published files, fetched from the web page, were written to the erased board: working network 31 s later, and the router reached GitHub to check for updates. Ten more restarts passed (20 to 22 s). The installer page was opened in a browser; installing through its button has not been tried. Publishing the page failed once, because GitHub accepts it only from `main`; the release now starts that job there. The long-term test writes to `long-test.csv` on the development PC (not in the repository).
 - **2026-12-26, M7 and M8, on the board:** `tools/mqtt_test.py` passes: 30 entities including the update, unavailable without the broker, back after restarts of broker and Home Assistant, gone while the integration has access and back afterwards. Encrypted MQTT connects with the right certificate and refuses a wrong one. The router announces `_esp-thread-router._tcp` and `_meshcop._udp` on the network. Home Assistant finding it by itself is only covered by unit tests, because Docker does not pass those announcements on.
 - **2026-12-26, M2 and M5, what stays open:** The setup hotspot has not been tried (the development PC has no Wi-Fi), nor the button and light. The radio test has not run, because no Thread device is connected; asking for one that does not exist is refused.
 - **2026-12-26, M5, channel measurement:** The first version did not work on the board: one dropped measurement left OpenThread waiting, and the router sent nothing until a restart. ESP-IDF 5.5.7 does not report a dropped measurement. The router now gives up after a short wait, repeats the channel, and releases any scan seen stuck. Wi-Fi wins against almost every measurement, so Thread gets priority for each single one. All 16 channels are then measured (six of six runs), but Wi-Fi usually loses its connection (five of six runs, 1 to 2 s, once 27 s). Gentler settings were tried and either measured nothing or dropped Wi-Fi too. Therefore: the advisor runs in the background and the page fetches the result, a new network is no longer measured first, and page and manual say that Wi-Fi drops.

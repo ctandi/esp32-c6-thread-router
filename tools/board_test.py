@@ -164,6 +164,7 @@ def setup():
     data = dev_secrets.load()
     data["board_url"] = address.rstrip("/")
     dev_secrets.save(data)
+    time.sleep(10)  # the router restarts into normal operation shortly after the Wi-Fi setup
     check("the web page answers", bool(wait_for(lambda: Router(url(), timeout=5).api("GET", "info")[0] == 200, 90)))
     router = owner()
     code, body, _ = router.api("POST", "thread/create", {"name": "ETR-Test"})
