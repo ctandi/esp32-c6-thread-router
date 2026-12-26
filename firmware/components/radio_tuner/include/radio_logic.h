@@ -52,3 +52,5 @@ bool radio_overlaps_wifi(int wifi_channel, int thread_channel);
 // Picks a quiet Thread channel. rssi[0] is channel 11, -128 means not measured.
 // wifi_channel may be 0 if unknown.
 int radio_best_channel(const int8_t rssi[16], int wifi_channel);
+// Channel for a new network without a measurement: one of 25, 20 and 15, clear of the Wi-Fi channel.
+int radio_default_channel(int wifi_channel);

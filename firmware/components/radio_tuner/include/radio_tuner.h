@@ -45,5 +45,10 @@ esp_err_t radio_test_start(uint16_t rloc16);
 void radio_test_stop(void);
 void radio_test_get(radio_test_t *out);
 
-// Takes about two seconds.
+// Takes about six seconds, during which the Wi-Fi connection can drop for a moment.
 esp_err_t radio_channel_scan(int wifi_channel, channel_scan_t *out);
+
+// The same in the background, for the web page: a dropped connection must not lose the result.
+typedef enum { RADIO_SCAN_NONE, RADIO_SCAN_RUNNING, RADIO_SCAN_DONE, RADIO_SCAN_FAILED } radio_scan_state_t;
+esp_err_t radio_scan_start(int wifi_channel);
+radio_scan_state_t radio_scan_get(channel_scan_t *out);

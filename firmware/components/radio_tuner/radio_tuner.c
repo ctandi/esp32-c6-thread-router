@@ -225,6 +225,13 @@ esp_err_t radio_channel_scan(int wifi_channel, channel_scan_t *out)
     if (err != ESP_OK) {
         return err;
     }
+    int measured = 0;
+    for (int i = 0; i < 16; i++) {
+        measured += out->rssi[i] != -128;
+    }
+    if (measured < 12) {
+        return ESP_FAIL;  // too many gaps to recommend a channel
+    }
     for (int i = 0; i < 16; i++) {
         out->overlaps_wifi[i] = radio_overlaps_wifi(wifi_channel, 11 + i);
     }
@@ -233,4 +240,45 @@ esp_err_t radio_channel_scan(int wifi_channel, channel_scan_t *out)
     tbr_get_state(&state);
     out->current = state.channel;
     return ESP_OK;
+}
+
+static radio_scan_state_t s_scan_state;  // the three are protected by s_lock
+static channel_scan_t s_scan_result;
+static int s_scan_wifi_channel;
+
+static void scan_task(void *arg)
+{
+    static channel_scan_t scan;
+    esp_err_t err = radio_channel_scan(s_scan_wifi_channel, &scan);
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    s_scan_result = scan;
+    s_scan_state = err == ESP_OK ? RADIO_SCAN_DONE : RADIO_SCAN_FAILED;
+    xSemaphoreGive(s_lock);
+    vTaskDelete(NULL);
+}
+
+esp_err_t radio_scan_start(int wifi_channel)
+{
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    esp_err_t err = ESP_ERR_INVALID_STATE;
+    // A radio test pings for 20 minutes and a measurement would distort it.
+    if (s_scan_state != RADIO_SCAN_RUNNING && !s_test.running) {
+        s_scan_wifi_channel = wifi_channel;
+        s_scan_state = RADIO_SCAN_RUNNING;
+        err = xTaskCreate(scan_task, "channel_scan", 4096, NULL, 3, NULL) == pdPASS ? ESP_OK : ESP_ERR_NO_MEM;
+        if (err != ESP_OK) {
+            s_scan_state = RADIO_SCAN_FAILED;
+        }
+    }
+    xSemaphoreGive(s_lock);
+    return err;
+}
+
+radio_scan_state_t radio_scan_get(channel_scan_t *out)
+{
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    *out = s_scan_result;
+    radio_scan_state_t state = s_scan_state;
+    xSemaphoreGive(s_lock);
+    return state;
 }

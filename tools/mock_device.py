@@ -474,7 +474,13 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(200, {"dataset": self.router.active})
 
     def post_scan(self):
-        self.reply(200, {"current": self.router.channel, "suggested": 25, "wifi_channel": 6, "channels": [
+        self.router.scanned = True
+        self.accepted()
+
+    def get_scan(self):
+        if not getattr(self.router, "scanned", False):
+            return self.reply(200, {"state": "none"})
+        self.reply(200, {"state": "done", "current": self.router.channel, "suggested": 25, "wifi_channel": 6, "channels": [
             {"channel": c, "rssi": -95 + (c * 7) % 23, "overlaps_wifi": 16 <= c <= 19} for c in range(11, 27)]})
 
     def post_move(self):
@@ -492,6 +498,9 @@ class Handler(BaseHTTPRequestHandler):
         data = self.json_body()
         if data is None:
             return
+        powered = [d["rloc16"] for d in self.router.devices()["neighbors"] if d["mains_powered"]]
+        if data.get("rloc16") not in powered:
+            return self.error(409, "Pick a mains powered device of the running Thread network.")
         if self.router.test["running"]:
             return self.error(409, "A test is already running.")
         self.router.test.update(running=True, finished=False, aborted=False, rloc16=data.get("rloc16", 0))
@@ -703,6 +712,7 @@ ROUTES = [
     ("POST", V + "thread/leave", "owner", "post_leave"),
     ("POST", V + "thread/dataset", "owner", "post_dataset"),
     ("POST", V + "channels/scan", "owner", "post_scan"),
+    ("GET", V + "channels/scan", "owner", "get_scan"),
     ("POST", V + "channels/move", "owner", "post_move"),
     ("GET", V + "radio", "any", "get_radio"),
     ("POST", V + "radio/test", "owner", "post_test"),

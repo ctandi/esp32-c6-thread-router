@@ -12,6 +12,8 @@
 #include "radio_tuner.h"
 #include "settings.h"
 
+#define SETTLE_S 120
+
 static SemaphoreHandle_t s_lock;
 static diag_snapshot_t s_now;
 static diag_window_t s_window;
@@ -34,6 +36,7 @@ static void collect(void)
     s.devices = tbr_count_hosts();
     net_wifi_get_info(&s.wifi);
     s.interrupted = radio_tuner_interrupted();
+    tbr_release_stuck_scan();
     s.free_memory = esp_get_free_heap_size();
     s.lowest_free_memory = esp_get_minimum_free_heap_size();
     float celsius;
@@ -62,8 +65,12 @@ static void collect(void)
                      sample.unicast, sample.lost);
 
     xSemaphoreTake(s_lock, portMAX_DELAY);
-    diag_window_add(&s_window, &sample);
-    diag_history_add(&s_history, &sample);
+    // Right after the start Wi-Fi is busy connecting and cuts off most of what Thread sends.
+    // That says nothing about normal operation, so the percentages begin after it.
+    if (uptime_s() >= SETTLE_S) {
+        diag_window_add(&s_window, &sample);
+        diag_history_add(&s_history, &sample);
+    }
     diag_window_rates(&s_window, &s.rates);
     s_now = s;
     xSemaphoreGive(s_lock);

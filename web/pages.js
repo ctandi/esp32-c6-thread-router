@@ -245,7 +245,18 @@ PAGES.thread = async (main, again) => {
   const channels = h('div');
   main.append(h('section', {}, h('h2', {}, t.channelTitle), h('p', {}, t.channelText),
     h('p', { class: 'actions' }, button(t.scan, async () => {
-      const r = await api('channels/scan', { method: 'POST' });
+      await api('channels/scan', { method: 'POST' });
+      channels.replaceChildren(h('p', { class: 'note' }, t.scanning));
+      let r;
+      for (let i = 0; i < 30 && (!r || r.state === 'running'); i++) {
+        await new Promise((done) => setTimeout(done, 2000));
+        // The Wi-Fi connection of the router can drop for a moment while it measures.
+        try { r = await api('channels/scan', { timeout: 4000 }); } catch { r = undefined; }
+      }
+      if (!r || r.state !== 'done') {
+        channels.replaceChildren();
+        throw new Error(t.scanFailed);
+      }
       channels.replaceChildren(table(t.columns, r.channels.map((c) => [
         c.channel + (c.channel === r.current ? ', ' + t.current : '') + (c.channel === r.suggested ? ', ' + t.suggested : ''),
         c.rssi === null ? T.unknown : String(c.rssi).replace('-', '\u2212') + ' dBm',

@@ -35,7 +35,8 @@ async function api(path, options = {}) {
   }
   const method = options.method || (body !== undefined ? 'POST' : 'GET');
   if (method !== 'GET') headers['X-CSRF-Token'] = csrf;
-  const response = await fetch('/router/v1/' + path, { method, headers, body, cache: 'no-store' });
+  const signal = options.timeout && AbortSignal.timeout(options.timeout);
+  const response = await fetch('/router/v1/' + path, { method, headers, body, signal, cache: 'no-store' });
   let data = null;
   try { data = await response.json(); } catch (e) { /* no content */ }
   if (!response.ok) {

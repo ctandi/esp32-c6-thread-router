@@ -19,6 +19,7 @@ import re
 import secrets
 import socket
 import sys
+import time
 import urllib.parse
 
 import yaml
@@ -111,6 +112,20 @@ def test_proof(url, token):
     check(anonymous.api("POST", "prove", {"nonce": "zz"})[0] == 400, "a bad nonce is refused")
 
 
+def scan_result(owner):
+    """Waits for the measurement. A real router can lose its Wi-Fi for a moment meanwhile."""
+    body = {}
+    for _ in range(30):
+        time.sleep(1)
+        try:
+            body = owner.api("GET", "channels/scan")[1]
+        except OSError:
+            continue
+        if body.get("state") != "running":
+            break
+    return body
+
+
 def test_owner(url, password):
     owner = Router(url)
     owner.log_in(password)
@@ -131,6 +146,15 @@ def test_owner(url, password):
                          ("update", "current"), ("settings", "radio_mode"), ("tokens", "otbr")):
         status, body, _ = owner.api("GET", name)
         check(status == 200 and member in body, f"GET {name} ({status})")
+
+    # Twice: a measurement that never finishes makes every later one fail.
+    for attempt in (1, 2):
+        status = owner.api("POST", "channels/scan", {})[0]
+        check(status == 202, f"starting channel scan {attempt} ({status})")
+        body = scan_result(owner)
+        check(body.get("state") == "done" and len(body.get("channels", [])) == 16, f"channel scan {attempt}: {body.get('state')}")
+    status = owner.api("POST", "radio/test", {"rloc16": 0xfffe})[0]
+    check(status == 409, f"a radio test for a missing device gave {status}, expected 409")
 
     before = owner.api("GET", "settings")[1]
     status = owner.api("POST", "settings", {"mqtt_user": "tester", "mqtt_password": "not-a-real-one"})[0]

@@ -431,10 +431,10 @@ static esp_err_t post_thread_create(httpd_req_t *req)
     }
     tbr_set_enabled(false);
     if (!channel) {
+        // No measurement here: it can drop the Wi-Fi connection in the middle of the setup.
         wifi_info_t wifi;
         net_wifi_get_info(&wifi);
-        channel_scan_t scan;
-        channel = radio_channel_scan(wifi.channel, &scan) == ESP_OK ? scan.suggested : 15;
+        channel = radio_default_channel(wifi.channel);
     }
     if (tbr_create_network((uint8_t)channel, network_name) != ESP_OK) {
         return api_send_error(req, 500, "The network could not be created.");
@@ -510,26 +510,43 @@ static esp_err_t post_channel_scan(httpd_req_t *req)
 {
     wifi_info_t wifi;
     net_wifi_get_info(&wifi);
-    channel_scan_t scan;
-    if (radio_channel_scan(wifi.channel, &scan) != ESP_OK) {
+    static tbr_state_t t;
+    tbr_get_state(&t);
+    if (t.role < TBR_ROLE_CHILD) {
         return api_send_error(req, 409, "Thread is not ready.");
     }
+    if (radio_scan_start(wifi.channel) != ESP_OK) {
+        return api_send_error(req, 409, "A measurement or a radio test is already running.");
+    }
+    return api_send(req, 202, "{\"ok\":true}");
+}
+
+static esp_err_t get_channel_scan(httpd_req_t *req)
+{
+    static const char *const STATES[] = {"none", "running", "done", "failed"};
+    static channel_scan_t scan;  // the server handles one request at a time
+    radio_scan_state_t state = radio_scan_get(&scan);
+    wifi_info_t wifi;
+    net_wifi_get_info(&wifi);
     jw_t w;
     if (!api_begin(req, &w, 2048)) {
         return ESP_OK;
     }
-    jw_int(&w, "current", scan.current);
-    jw_int(&w, "suggested", scan.suggested);
-    jw_int(&w, "wifi_channel", wifi.channel);
-    jw_array(&w, "channels");
-    for (int i = 0; i < 16; i++) {
-        jw_object(&w, NULL);
-        jw_int(&w, "channel", 11 + i);
-        scan.rssi[i] == -128 ? jw_null(&w, "rssi") : jw_int(&w, "rssi", scan.rssi[i]);
-        jw_bool(&w, "overlaps_wifi", scan.overlaps_wifi[i]);
-        jw_end_object(&w);
+    jw_str(&w, "state", STATES[state]);
+    if (state == RADIO_SCAN_DONE) {
+        jw_int(&w, "current", scan.current);
+        jw_int(&w, "suggested", scan.suggested);
+        jw_int(&w, "wifi_channel", wifi.channel);
+        jw_array(&w, "channels");
+        for (int i = 0; i < 16; i++) {
+            jw_object(&w, NULL);
+            jw_int(&w, "channel", 11 + i);
+            scan.rssi[i] == -128 ? jw_null(&w, "rssi") : jw_int(&w, "rssi", scan.rssi[i]);
+            jw_bool(&w, "overlaps_wifi", scan.overlaps_wifi[i]);
+            jw_end_object(&w);
+        }
+        jw_end_array(&w);
     }
-    jw_end_array(&w);
     return api_send_writer(req, &w);
 }
 
@@ -587,6 +604,21 @@ static esp_err_t get_radio(httpd_req_t *req)
     return api_send_writer(req, &w);
 }
 
+// The test pings for 20 minutes, so only start it for a device that is there and listens.
+static bool is_powered_neighbor(int rloc16)
+{
+    tbr_neighbor_t *list = malloc(sizeof(tbr_neighbor_t) * 32);
+    if (!list) {
+        return false;
+    }
+    bool found = false;
+    for (size_t i = 0, n = tbr_get_neighbors(list, 32); i < n && !found; i++) {
+        found = list[i].rloc16 == rloc16 && list[i].mains_powered;
+    }
+    free(list);
+    return found;
+}
+
 static esp_err_t post_radio_test(httpd_req_t *req)
 {
     cJSON *json = api_read_json(req);
@@ -598,8 +630,8 @@ static esp_err_t post_radio_test(httpd_req_t *req)
     cJSON_Delete(json);
     static tbr_state_t t;
     tbr_get_state(&t);
-    if (rloc16 < 0 || rloc16 > 0xfffe || t.role < TBR_ROLE_CHILD) {
-        return api_send_error(req, 409, "Pick a device of the running Thread network.");
+    if (t.role < TBR_ROLE_CHILD || !is_powered_neighbor(rloc16)) {
+        return api_send_error(req, 409, "Pick a mains powered device of the running Thread network.");
     }
     return radio_test_start((uint16_t)rloc16) == ESP_OK ? api_send(req, 202, "{\"ok\":true}")
                                                         : api_send_error(req, 409, "A test is already running.");
@@ -654,6 +686,7 @@ static const route_t ROUTES[] = {
     {HTTP_POST, "/router/v1/thread/leave", AUTH_OWNER, post_thread_leave},
     {HTTP_POST, "/router/v1/thread/dataset", AUTH_OWNER, post_thread_dataset},
     {HTTP_POST, "/router/v1/channels/scan", AUTH_OWNER, post_channel_scan},
+    {HTTP_GET, "/router/v1/channels/scan", AUTH_OWNER, get_channel_scan},
     {HTTP_POST, "/router/v1/channels/move", AUTH_OWNER, post_channel_move},
     {HTTP_GET, "/router/v1/radio", AUTH_ANY, get_radio},
     {HTTP_POST, "/router/v1/radio/test", AUTH_OWNER, post_radio_test},

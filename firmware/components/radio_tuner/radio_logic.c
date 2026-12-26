@@ -104,3 +104,15 @@ int radio_best_channel(const int8_t rssi[16], int wifi_channel)
     }
     return best;
 }
+
+int radio_default_channel(int wifi_channel)
+{
+    // These three lie between the Wi-Fi channels 1, 6 and 11 that most neighbours use.
+    static const int GOOD[] = {25, 20, 15};
+    for (int i = 0; i < 3; i++) {
+        if (!radio_overlaps_wifi(wifi_channel, GOOD[i])) {
+            return GOOD[i];
+        }
+    }
+    return 25;
+}

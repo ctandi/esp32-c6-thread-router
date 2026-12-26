@@ -120,8 +120,12 @@ paths:
       security: [{session: []}]
       responses: {"200": {description: Done}, "401": {description: Login needed}}
   /router/v1/channels/scan:
+    get:
+      summary: "Result of the last channel measurement: state none, running, done or failed"
+      security: [{session: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
     post:
-      summary: "Measure all Thread channels"
+      summary: "Start measuring all Thread channels in the background (202)"
       security: [{session: []}]
       responses: {"200": {description: Done}, "401": {description: Login needed}}
   /router/v1/channels/move:

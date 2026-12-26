@@ -61,5 +61,12 @@ int main(void)
     memset(rssi, -90, sizeof(rssi));
     CHECK(!radio_overlaps_wifi(1, radio_best_channel(rssi, 1)));
     CHECK(!radio_overlaps_wifi(11, radio_best_channel(rssi, 11)));
+    for (int wifi = 1; wifi <= 13; wifi++) {
+        int channel = radio_default_channel(wifi);
+        CHECK(channel == 25 || channel == 20 || channel == 15);
+        CHECK(!radio_overlaps_wifi(wifi, channel));
+    }
+    CHECK(radio_default_channel(1) == 25);
+    CHECK(radio_default_channel(13) == 20);
     return TEST_DONE();
 }

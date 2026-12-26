@@ -119,14 +119,16 @@ The chip can listen to Wi-Fi or to Thread, not both at once. Some Thread message
 What helps:
 
 - **A powered Thread device nearby**, such as a smart plug. It listens all the time and passes messages on.
-- **A quiet channel.** Use the channel advisor on the Thread network page.
+- **A quiet channel.** Use the channel advisor on the Thread network page. While it measures, the Wi-Fi connection usually drops, mostly for a second or two, sometimes for half a minute. The page fetches the result afterwards.
 - **A good Wi-Fi signal.** Weak Wi-Fi takes longer to send, which blocks Thread for longer.
 - **Radio mode** (Settings). *Balanced* is the default. *Prefer Thread* gives Thread priority and makes the web page and updates slower. *Automatic* switches between them and is experimental.
 - **Radio test** (Diagnostics). Pings one powered device in both modes for about 20 minutes and shows which lost less in your home.
 
 How much the modes differ has not been measured yet.
 
-The health rating looks at the last five minutes. With hardly any Thread traffic, for example before you have added a device, it cannot judge how much gets lost and only checks the rest.
+The percentages and the health rating look at the last five minutes. The first two minutes after a start are left out, because Wi-Fi is then busy connecting and cuts off much of what Thread sends.
+
+With hardly any Thread traffic, for example before you have added a device, it cannot judge how much gets lost and only checks the rest.
 
 ## Keeping it safe
 

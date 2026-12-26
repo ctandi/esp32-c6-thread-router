@@ -5,8 +5,11 @@
 #include <string.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
+#include "esp_attr.h"
 #include "esp_check.h"
+#include "esp_coex_i154.h"
 #include "esp_coexist.h"
+#include "esp_ieee802154.h"
 #include "esp_log.h"
 #include "esp_openthread.h"
 #include "esp_openthread_border_router.h"
@@ -22,6 +25,7 @@
 #include "openthread/link.h"
 #include "openthread/mesh_diag.h"
 #include "openthread/ping_sender.h"
+#include "openthread/platform/radio.h"
 #include "openthread/srp_server.h"
 #include "openthread/thread.h"
 #include "openthread/thread_ftd.h"
@@ -657,14 +661,30 @@ esp_err_t tbr_border_agent_id(uint8_t id[16])
     return ESP_OK;
 }
 
+// Internal to ESP-IDF: hands a signal measurement to OpenThread. The build fails if it goes away.
+void ieee802154_inner_energy_detect_done(int8_t power);
+
+// The radio can drop a measurement, for example when Wi-Fi needs it, and ESP-IDF 5.5.7 then
+// reports nothing at all. OpenThread waits for the answer for ever and sends nothing until a
+// restart. So after waiting long enough, answer "no measurement" in its place.
+static void give_up_measurement(void)
+{
+    ieee802154_inner_energy_detect_done(OT_RADIO_RSSI_INVALID);
+}
+
 static void on_scan_result(otEnergyScanResult *result, void *context)
 {
     if (result == NULL) {
         xSemaphoreGive(s_job_done);
-    } else if (result->mChannel >= 11 && result->mChannel <= 26) {
+    } else if (result->mChannel >= 11 && result->mChannel <= 26 && result->mMaxRssi != OT_RADIO_RSSI_INVALID) {
         s_scan_rssi[result->mChannel - 11] = result->mMaxRssi;
     }
 }
+
+#define MEASURE_MS 40
+#define MEASURE_TRIES 3
+// Wi-Fi drops its connection if it gets no air for a few seconds.
+#define PAUSE_MS 700
 
 esp_err_t tbr_energy_scan(int8_t rssi[16])
 {
@@ -672,24 +692,73 @@ esp_err_t tbr_energy_scan(int8_t rssi[16])
         return ESP_ERR_INVALID_STATE;
     }
     xSemaphoreTake(s_job_lock, portMAX_DELAY);
-    memset(rssi, -128, 16);
-    s_scan_rssi = rssi;
-    xSemaphoreTake(s_job_done, 0);
+    // Not the caller's memory: a result that arrives after the timeout must not land there.
+    static int8_t levels[16];
+    memset(levels, -128, sizeof(levels));
+    s_scan_rssi = levels;
     OT_LOCK();
     bool was_up = otIp6IsEnabled(ot());
     if (!was_up) {
         otIp6SetEnabled(ot(), true);
     }
-    otError err = otLinkEnergyScan(ot(), 0x07FFF800, 120, on_scan_result, NULL);
     OT_UNLOCK();
-    bool done = err == OT_ERROR_NONE && xSemaphoreTake(s_job_done, pdMS_TO_TICKS(10000)) == pdTRUE;
+    // One channel at a time, so that a dropped measurement can be repeated. Wi-Fi wins against
+    // nearly every measurement, so Thread gets priority, but only while one is running.
+    esp_ieee802154_coex_config_t normal = esp_ieee802154_get_coex_config();
+    esp_ieee802154_coex_config_t measuring = {IEEE802154_IDLE, IEEE802154_HIGH, IEEE802154_HIGH};
+    otError err = OT_ERROR_NONE;
+    for (int i = 0; i < 16 && err == OT_ERROR_NONE; i++) {
+        for (int attempt = 0; attempt < MEASURE_TRIES && levels[i] == -128 && err == OT_ERROR_NONE; attempt++) {
+            vTaskDelay(pdMS_TO_TICKS(PAUSE_MS));
+            xSemaphoreTake(s_job_done, 0);
+            esp_ieee802154_set_coex_config(measuring);
+            OT_LOCK();
+            err = otLinkEnergyScan(ot(), 1u << (11 + i), MEASURE_MS, on_scan_result, NULL);
+            OT_UNLOCK();
+            if (err == OT_ERROR_NONE && xSemaphoreTake(s_job_done, pdMS_TO_TICKS(MEASURE_MS + 300)) != pdTRUE) {
+                give_up_measurement();
+                if (xSemaphoreTake(s_job_done, pdMS_TO_TICKS(2000)) != pdTRUE) {
+                    err = OT_ERROR_BUSY;
+                }
+            }
+            esp_ieee802154_set_coex_config(normal);
+        }
+    }
     if (!was_up) {
         OT_LOCK();
         otIp6SetEnabled(ot(), false);
         OT_UNLOCK();
     }
+    memcpy(rssi, levels, sizeof(levels));
     xSemaphoreGive(s_job_lock);
-    return done ? ESP_OK : ESP_FAIL;
+    return err == OT_ERROR_NONE ? ESP_OK : ESP_FAIL;
+}
+
+void tbr_release_stuck_scan(void)
+{
+    static bool was_scanning;
+    // Our own scans hold the lock and look after themselves.
+    if (!s_started || xSemaphoreTake(s_job_lock, 0) != pdTRUE) {
+        was_scanning = false;
+        return;
+    }
+    bool scanning = false;
+    for (int i = 0; i < 20; i++) {
+        OT_LOCK();
+        scanning = otLinkIsEnergyScanInProgress(ot());
+        OT_UNLOCK();
+        // A scan of all channels takes a few seconds. One seen twice in a row is stuck.
+        if (!scanning || !was_scanning) {
+            break;
+        }
+        if (i == 0) {
+            events_add("Released a channel measurement that never finished");
+        }
+        give_up_measurement();
+        vTaskDelay(pdMS_TO_TICKS(200));
+    }
+    was_scanning = scanning;
+    xSemaphoreGive(s_job_lock);
 }
 
 static void on_ping_done(const otPingSenderStatistics *stats, void *context)

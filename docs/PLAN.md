@@ -59,7 +59,7 @@ An earlier build on our board showed about 39 % "channel access failures" on Thr
 | Download updates in small pieces with pauses | A fast download would block Thread for its whole duration |
 | No Bluetooth, no hotspot during operation | Unsupported combinations |
 | After losing Wi-Fi: try the known channel first, then search with growing pauses up to 5 min | A search over all channels blocks Thread |
-| Choose the quietest Thread channel when creating a network, away from the Wi-Fi channel | Reduces interference by other Wi-Fi traffic. It does not help against sharing one radio. |
+| Create a new network on channel 25, 20 or 15, away from the Wi-Fi channel; measuring is left to the channel advisor | Reduces interference by other Wi-Fi traffic. It does not help against sharing one radio. Measuring drops the Wi-Fi connection, which would disturb the first setup. |
 | Raise the tries per wake-up for battery devices from 1 to 4 | More chances while the device listens. Check the benefit by measurement. |
 | Restart through the watchdog if the Wi-Fi driver hangs | [Known problem](https://github.com/espressif/esp-idf/issues/18838) in this combination |
 | Leave ESP-IDF power management off (`CONFIG_PM_ENABLE=n`) | Linked to the same problem |
@@ -196,7 +196,7 @@ Collected every 10 seconds, with rates over the last 5 minutes.
 |---|---|---|
 | Health | Good / Fair / Poor plus the reason in one sentence | calculated |
 | Packet loss | share of Thread messages given up after all retries | `otLinkGetCounters` |
-| Shared radio | frames cut off by own Wi-Fi | counted calls of `esp_coex_ieee802154_coex_break_notify` (linker option `--wrap`; runs in an interrupt, so keep it in IRAM and only count) |
+| Shared radio | frames cut off by own Wi-Fi | counted transmit failures with the coexistence error in `ieee802154_inner_transmit_failed` (linker option `--wrap`; runs in an interrupt, so keep it in IRAM and only count) |
 | Channel busy | estimate: access failures minus the interruptions above, never below zero; also retries and damaged packets | `otLinkGetCounters` |
 | Traffic | packets in and out for Thread and for border routing | `otThreadGetIp6Counters`, border routing counters |
 | Devices | direct neighbours with signal, link quality, error rate, last contact | `otThreadGetNextNeighborInfo` |
@@ -330,7 +330,7 @@ The plan is made to be carried out **in one run without questions**. If the run 
 
 - [ ] Final partition table, settings, Wi-Fi with the reconnect rules from 2.2.
 - [ ] Setup over USB (Improv) and hotspot, the latter with Thread off.
-- [ ] Create a network with random credentials on the quietest channel, or join an existing one.
+- [ ] Create a network with random credentials on a channel away from Wi-Fi, or join an existing one.
 - [ ] Button: 5 s for setup, 12 s for factory reset. LED states.
 - [ ] Test on the board: erased board to working network by script; 50 restarts; recovery after the test network was gone.
 
@@ -431,6 +431,7 @@ Tools read them directly. Their content is never printed, logged or committed.
 
 Newest entry first: date, milestone, what was decided or measured, and why.
 
+- **2026-12-26, M5, channel measurement:** The first version did not work on the board: one dropped measurement left OpenThread waiting, and the router sent nothing until a restart. ESP-IDF 5.5.7 does not report a dropped measurement. The router now gives up after a short wait, repeats the channel, and releases any scan seen stuck. Wi-Fi wins against almost every measurement, so Thread gets priority for each single one. All 16 channels are then measured (six of six runs), but Wi-Fi usually loses its connection (five of six runs, 1 to 2 s, once 27 s). Gentler settings were tried and either measured nothing or dropped Wi-Fi too. Therefore: the advisor runs in the background and the page fetches the result, a new network is no longer measured first, and page and manual say that Wi-Fi drops.
 - **2026-12-26, M3, on the board:** `tools/board_test.py updates` passes: downloads with another signing key, damaged, under a wrong version number or with a wrong checksum are refused; uploads with another key, damaged or unsigned are refused; a reset at 21 % of a download changes nothing; a good update takes 51 s including the restart and passes its self-test; a crashing firmware is undone; upload by hand works. Two faults were found and fixed. An unsigned upload was accepted right after a signed attempt for the same program, because that attempt's signature was still in the flash behind the new data; the block is now erased before checking. And the progress of the previous attempt stayed visible while the next one started.
 - **2026-12-26, M4, on the board:** 103 of 103 access checks pass, including every address without login. `python-otbr-api` passes all 14 checks, including removing and restoring the network. Home Assistant in Docker added the real board as border router and through the project's integration (30 entities).
 - **2026-12-26, M2, on the board:** 50 restarts over USB, each back within 20 to 28 s (average 22 s), never less than 157,640 bytes free.

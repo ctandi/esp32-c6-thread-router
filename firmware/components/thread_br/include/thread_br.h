@@ -173,3 +173,5 @@ void tbr_get_map(tbr_map_t *out);
 
 // Extra tries for sleeping (battery) devices and the channel busy threshold.
 void tbr_set_indirect_retries(uint8_t retries);
+// Call every few seconds. Frees OpenThread when the radio dropped a channel measurement.
+void tbr_release_stuck_scan(void);
