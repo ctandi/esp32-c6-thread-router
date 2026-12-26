@@ -1,0 +1,134 @@
+# Manual
+
+For version 0.1.0-beta.1. This is a test version.
+
+- [Install](#install)
+- [First start](#first-start)
+- [Button and light](#button-and-light)
+- [The web pages](#the-web-pages)
+- [Home Assistant](#home-assistant)
+- [MQTT](#mqtt)
+- [Other programs](#other-programs)
+- [Updates](#updates)
+- [One radio for Wi-Fi and Thread](#one-radio-for-wi-fi-and-thread)
+- [Keeping it safe](#keeping-it-safe)
+
+## Install
+
+Use the [web installer](https://ctandi.github.io/esp32-c6-thread-router/). You need Chrome or Edge on a computer, an ESP32-C6 board with at least 4 MB of flash and a USB cable that carries data.
+
+The installer asks for your Wi-Fi name and password. It has to be a 2.4 GHz network. After that the board only needs power.
+
+## First start
+
+1. Open the address the installer shows. Later you can also use `http://thread-router-XXXX.local`, where `XXXX` is specific to your board.
+2. Set an admin password with at least 8 characters. This is only possible during the **first 30 minutes** after the board started. If you are too late, unplug it, plug it in again and reload the page.
+3. Create a new Thread network, or join the one you already have by pasting its dataset. Home Assistant shows the dataset under Settings, Devices & services, Thread.
+
+**Without the installer's Wi-Fi step:** a board that knows no Wi-Fi opens its own hotspot called `ThreadRouter-XXXX` for 10 minutes. Connect to it with a phone and the setup page appears. The hotspot has no password, so anyone nearby could listen while you type your Wi-Fi password. Setup over USB is safer. Thread is off while the hotspot runs.
+
+## Button and light
+
+The button is the one labelled BOOT.
+
+| Hold the button for | What happens when you let go |
+|---|---|
+| less than 5 seconds | nothing |
+| 5 seconds (light blinks fast) | the board restarts with the setup hotspot, for a new Wi-Fi |
+| 12 seconds (light stays on) | factory reset: all settings, passwords and the Thread network are erased |
+
+| Light (XIAO ESP32-C6) | Meaning |
+|---|---|
+| short flash every 10 seconds | running |
+| slow blinking, once every 2 seconds | connecting to Wi-Fi |
+| blinking twice a second | setup hotspot |
+| on all the time | installing an update |
+
+Other boards have no light in this firmware.
+
+## The web pages
+
+| Page | What you see or do |
+|---|---|
+| Overview | whether all is well, why not, lost messages over 24 hours, the shared radio |
+| Devices | devices this router talks to directly, with signal strength, and registered names |
+| Network map | the Thread routers and their links |
+| Thread network | create, join or leave a network, address for Home Assistant, channel advisor |
+| Diagnostics | radio test, all values, recent events, diagnostic file for bug reports |
+| Updates | check, install, install from a file |
+| Settings | name, board, antenna, radio mode, MQTT, password, Wi-Fi, factory reset |
+
+"Lost messages" counts messages the router sent that never arrived. Messages it could not hear at all cannot be counted.
+
+## Home Assistant
+
+There are two parts. You can use either or both.
+
+### 1. The border router itself
+
+This uses Home Assistant's own integration, so Thread and Matter work as usual.
+
+1. On the router, open **Thread network** and press **Create address**. Copy the address. It contains a password and is shown only once.
+2. In Home Assistant open Settings, Devices & services, **Add integration**, "OpenThread Border Router".
+3. Paste the address.
+
+If the router has no network yet, Home Assistant gives it your preferred Thread network, or creates one. To pair Matter devices with a phone, the network has to be Home Assistant's preferred network, and the phone needs its keys (Home Assistant companion app, "Sync Thread credentials").
+
+### 2. Diagnostics and updates
+
+1. Install [HACS](https://hacs.xyz), if you do not have it.
+2. In HACS, add `https://github.com/ctandi/esp32-c6-thread-router` as a custom repository of the type "Integration", then download **ESP Thread Router**. Restart Home Assistant.
+3. Home Assistant usually finds the router by itself. If not, add the integration and enter the router's address.
+4. Enter the router's admin password. Home Assistant uses it once to create its own access key and does not keep it.
+
+The values are listed in [entities.md](entities.md). Most are marked as diagnostic values.
+
+## MQTT
+
+For openHAB, ioBroker, Node-RED and others, or for Home Assistant without the integration above.
+
+Open **Settings**, MQTT: switch it on and enter the broker address, for example `mqtt://192.168.1.10:1883`, and user name and password. Use `mqtts://` for an encrypted connection; for a broker with its own certificate authority, paste that certificate.
+
+| Topic | Content |
+|---|---|
+| `esp-thread-router/<id>/availability` | `online` or `offline` |
+| `esp-thread-router/<id>/state` | all values as JSON, keys as in [entities.md](entities.md) |
+| `esp-thread-router/<id>/update` | installed and newest version |
+| `esp-thread-router/<id>/update/install` | send `install` to start an update |
+
+Home Assistant finds these by itself. Once the integration above is set up, the router stops announcing itself over MQTT, so nothing shows up twice.
+
+## Other programs
+
+The router has a local web API, described in [api.yaml](api.yaml). Changes need the admin session. Reading values also works with an access token.
+
+## Updates
+
+The router looks for a new version once a day and tells you. It installs nothing by itself unless you switch that on under Updates. It only accepts firmware signed with the project's key.
+
+After an update the router tests itself. If the new version crashes, or cannot serve its web page or rejoin the Thread network while Wi-Fi works, it goes back to the previous version.
+
+You can also install a signed firmware file by hand on the Updates page. Downloading runs slowly on purpose, so that Thread keeps working.
+
+If you [build the firmware yourself](../CONTRIBUTING.md#build-it-yourself), it is signed with your own key and accepts only your own updates.
+
+## One radio for Wi-Fi and Thread
+
+The chip can listen to Wi-Fi or to Thread, not both at once. Some Thread messages get lost and are repeated. Battery devices notice this most.
+
+What helps:
+
+- **A powered Thread device nearby**, such as a smart plug. It listens all the time and passes messages on.
+- **A quiet channel.** Use the channel advisor on the Thread network page.
+- **A good Wi-Fi signal.** Weak Wi-Fi takes longer to send, which blocks Thread for longer.
+- **Radio mode** (Settings). *Balanced* is the default. *Prefer Thread* gives Thread priority and makes the web page and updates slower. *Automatic* switches between them and is experimental.
+- **Radio test** (Diagnostics). Pings one powered device in both modes for about 20 minutes and shows which lost less in your home.
+
+How much the modes differ has not been measured yet.
+
+## Keeping it safe
+
+- The web page is not encrypted (plain `http`). Use it only in your own home network, and never make it reachable from the internet.
+- The Thread dataset contains the key of your network. Treat it like a password.
+- Forgot the admin password? Hold the button for 12 seconds. This erases everything, including the Thread network. Save the dataset first if you still can.
+- The diagnostic file contains no passwords, keys, tokens or Wi-Fi name. Look through it before you post it anyway.

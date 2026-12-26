@@ -1,0 +1,42 @@
+# If something does not work
+
+## The installer finds no port
+
+- Use Chrome or Edge on a computer.
+- Try another USB cable. Many cables only charge.
+- Hold the BOOT button while plugging the board in, then try again.
+- On Linux your user may need permission for the port: `sudo usermod -aG dialout $USER`, then log in again.
+
+## The Wi-Fi setup fails
+
+- Check the password. The network has to be 2.4 GHz.
+- Networks that need a user name (company or university Wi-Fi) do not work.
+- Move the board closer to your home router.
+
+## The web page does not open
+
+- Use the IP address instead of the `.local` name. Your home router lists it.
+- The light shows the state, see [Button and light](manual.md#button-and-light).
+- The page only answers to its own address. If you reach it under another name, enter that name under Settings, "Additional address name".
+
+## "Please log in" again and again
+
+Sessions end when the router restarts and after some time without use. After five wrong passwords the router makes you wait, longer each time.
+
+## Home Assistant cannot add the border router
+
+- Paste the whole address including the part before `@`.
+- If you pressed "Create address" again, the old address stopped working.
+- Home Assistant and the router have to be in the same network.
+
+## Thread devices are unreliable
+
+See [One radio for Wi-Fi and Thread](manual.md#one-radio-for-wi-fi-and-thread). If "Interrupted by own Wi-Fi" is high, the chip is the limit. A powered Thread device close to the weak device usually helps more than any setting.
+
+## An update failed
+
+The router keeps the old version. The Updates page and the event list on the Diagnostics page say why.
+
+## Report a problem
+
+Download the diagnostic file on the Diagnostics page and [open an issue](https://github.com/ctandi/esp32-c6-thread-router/issues). Say which board you use.
