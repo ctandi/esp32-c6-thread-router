@@ -8,6 +8,7 @@ sdkconfig.old
 *.elf
 *.map
 *.log
+*.csv
 
 # Secrets: never commit signing keys, Thread datasets or credentials
 *.pem
