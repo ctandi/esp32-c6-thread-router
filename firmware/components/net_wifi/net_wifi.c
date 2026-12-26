@@ -61,6 +61,7 @@ static void on_disconnected(const wifi_event_sta_disconnected_t *event)
     s_ip[0] = 0;
     if (s_trying) {
         // While testing new credentials a few attempts are enough.
+        ESP_LOGW(TAG, "Could not connect (Wi-Fi reason %u)", event->reason);
         if (++s_attempt >= 3) {
             xEventGroupSetBits(s_events, BIT_FAILED);
         } else {

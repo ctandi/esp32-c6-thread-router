@@ -13,6 +13,8 @@
 #include "esp_vfs_eventfd.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "hal/modem_lpcon_ll.h"
+#include "hal/modem_syscon_ll.h"
 #include "mdns.h"
 #include "auth.h"
 #include "board.h"
@@ -126,6 +128,11 @@ void app_main(void)
     // which people paste into bug reports.
     esp_log_level_set("wifi", ESP_LOG_WARN);
     esp_log_level_set("wifi_init", ESP_LOG_WARN);
+
+    // A restart by software resets the radio hardware, a reset over USB does not. It can then stay
+    // stuck and find no Wi-Fi at all until power is removed. So reset it here on every start.
+    modem_syscon_ll_reset_all(&MODEM_SYSCON);
+    modem_lpcon_ll_reset_all(&MODEM_LPCON);
 
     s_main_task = xTaskGetCurrentTaskHandle();
     ESP_ERROR_CHECK(settings_init());

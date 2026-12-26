@@ -54,11 +54,9 @@ void board_init(uint8_t board, bool external_antenna, board_button_cb_t on_butto
     if (board == 0) {
         s_has_led = true;
         output(XIAO_PIN_LED, 1);
-        // Without this the XIAO uses its internal antenna.
-        if (external_antenna) {
-            output(XIAO_PIN_RF_SWITCH_ENABLE, 0);
-            output(XIAO_PIN_RF_SWITCH_SELECT, 1);
-        }
+        // Drive the antenna switch for both antennas instead of leaving its pins floating.
+        output(XIAO_PIN_RF_SWITCH_ENABLE, 0);
+        output(XIAO_PIN_RF_SWITCH_SELECT, external_antenna ? 1 : 0);
     }
     gpio_config_t button = {
         .pin_bit_mask = 1ULL << PIN_BUTTON,

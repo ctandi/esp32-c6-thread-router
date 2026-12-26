@@ -13,6 +13,8 @@
 - Networks that need a user name (company or university Wi-Fi) do not work.
 - Move the board closer to your home router.
 
+If the router finds no network at all, for example right after installing: unplug the board, wait a few seconds and plug it in again. The radio can stay stuck through a reset over USB; only removing power is sure to clear it.
+
 ## The web page does not open
 
 - Use the IP address instead of the `.local` name. Your home router lists it.
