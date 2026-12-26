@@ -29,10 +29,19 @@ You also need a Matter controller such as Home Assistant to control Matter devic
 
 ## Is one chip enough?
 
-It is a compromise. The ESP32-C6 has one radio for both Wi-Fi and Thread, so it can miss Thread messages while it is using Wi-Fi. Espressif, the maker of the chip, rates this combination as "supported but the performance is unstable" and [recommends two chips](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-guides/coexist.html) for border router products.
+It is a compromise, and you should know it before you start.
 
-- **A good fit:** small networks, trying out Thread, sensors and buttons that send little data.
-- **Choose something else:** large networks, or anything that must never fail, such as locks and alarms. A border router with a separate Thread radio or an Ethernet connection is the better choice.
+The ESP32-C6 has **one radio for both Wi-Fi and Thread**. While it uses Wi-Fi, it cannot hear Thread, so some messages get lost and have to be repeated. Espressif, the maker of the chip, rates this combination as "supported but the performance is unstable" and [recommends two chips](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-guides/coexist.html) for border router products.
+
+This project cannot remove that limit. What it will do:
+
+- **Reduce the loss:** keep its own Wi-Fi traffic low, choose a quiet channel, and give Thread priority when that helps.
+- **Show it:** the web interface and Home Assistant display how often Wi-Fi got in the way. You can test which setting works best in your home.
+- **Suggest improvements:** often one mains-powered Thread device, such as a smart plug, helps most, because it listens all the time and repeats messages.
+
+**A good fit:** small networks, trying out Thread, sensors and buttons that send little data.
+
+**Choose something else** for large networks or anything that must never fail, such as locks and alarms. A border router with a separate Thread radio or an Ethernet connection is the better choice. Ethernet support is planned.
 
 ## Hardware
 
