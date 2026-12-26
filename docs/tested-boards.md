@@ -4,7 +4,7 @@
 
 | Board | Flash | Version | Result |
 |---|---|---|---|
-| Seeed Studio XIAO ESP32-C6 | 4 MB | 0.1.0-beta.1 | development board |
+| Seeed Studio XIAO ESP32-C6 | 4 MB | 0.1.0-beta.1 | development board; button and light not tried |
 
 Not tested yet: all other ESP32-C6 boards, for example Espressif's ESP32-C6-DevKitC-1. On other boards choose "Other ESP32-C6 board" under Settings. There is no status light then.
 

@@ -3,7 +3,13 @@
 Turn one small ESP32-C6 board into a Thread border router for your smart home, with a clear web interface, real diagnostics and safe updates.
 
 > [!WARNING]
-> **Early development: there is nothing to install yet.** The plan is finished and the firmware is being written. Follow the progress in the [project plan](docs/PLAN.md#10-milestones).
+> **Beta.** A first test version, tried on one board for hours, not weeks. Do not rely on it for anything that must not fail. What is tested and what is not is listed in the [release notes](docs/releases/0.1.0-beta.1.md).
+
+**[Install from your browser](https://ctandi.github.io/esp32-c6-thread-router/)** · [Manual](docs/manual.md) · [If something does not work](docs/troubleshooting.md)
+
+![The overview page of the web interface: health of the Thread network, lost messages over the last day and the connected devices](docs/screenshots/overview.png)
+
+*The web interface, shown with made-up sample data.*
 
 ## What is this for?
 
@@ -17,7 +23,7 @@ Thread devices  <--Thread-->  ESP32-C6  <--Wi-Fi-->  Home network  <-->  Home As
 
 You also need a Matter controller such as Home Assistant to control Matter devices.
 
-## What it will do
+## What it does
 
 - **Install from the browser:** connect the board by USB, click, enter your Wi-Fi. Nothing to compile.
 - **Web interface:** see at a glance whether your Thread network is healthy, and why not.
@@ -33,7 +39,7 @@ It is a compromise, and you should know it before you start.
 
 The ESP32-C6 has **one radio for both Wi-Fi and Thread**. While it uses Wi-Fi, it cannot hear Thread, so some messages get lost and have to be repeated. Espressif, the maker of the chip, rates this combination as "supported but the performance is unstable" and [recommends two chips](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-guides/coexist.html) for border router products.
 
-This project cannot remove that limit. What it will do:
+This project cannot remove that limit. What it does:
 
 - **Reduce the loss:** keep its own Wi-Fi traffic low, choose a quiet channel, and give Thread priority when that helps.
 - **Show it:** the web interface and Home Assistant display how often Wi-Fi got in the way. You can test which setting works best in your home.
@@ -49,13 +55,13 @@ An ESP32-C6 board with at least 4 MB of flash memory. Development happens on the
 
 ## Made with AI
 
-This project is developed with heavy use of AI. The project owner is not a professional software developer. They decide what is built and test it on real hardware, while Claude, an AI model by Anthropic, writes most of the plan, code and documentation.
+This project is developed with heavy use of AI. The project owner is not a professional software developer. They decide what is built. Claude, an AI model by Anthropic, wrote the plan, code and documentation of the first version, and ran its tests, including those on the board.
 
 What that means for you:
 
 - The code may contain mistakes that an experienced developer would have noticed.
 - Automatic tests, checks on real hardware and public code reduce that risk. They do not remove it.
-- No independent security audit has taken place.
+- No independent security audit has taken place. A second AI review looked for security faults, which is not the same.
 - Reviews by people with experience in ESP-IDF, OpenThread or security are especially welcome.
 
 ## Contributing
