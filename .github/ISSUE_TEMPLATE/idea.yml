@@ -1,0 +1,10 @@
+name: Idea or wish
+description: Suggest an improvement
+labels: [idea]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do, and why is it hard today?
+    validations:
+      required: true

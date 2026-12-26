@@ -1,0 +1,35 @@
+name: Something does not work
+description: Report a problem
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never post your Thread dataset, network key, Wi-Fi password or tokens.**
+        Security problems do not belong here, see SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Firmware version
+      description: Shown on the Updates page.
+    validations:
+      required: true
+  - type: input
+    id: board
+    attributes:
+      label: Board
+      placeholder: Seeed XIAO ESP32-C6
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostic file
+      description: Download it on the Diagnostics page and attach it here. It contains no passwords or keys.

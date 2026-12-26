@@ -1,0 +1,22 @@
+name: I tested a board
+description: Report which board you used and how it went
+labels: [board report]
+body:
+  - type: input
+    id: board
+    attributes:
+      label: Exact board name and flash size
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Firmware version
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What worked, what did not, and for how long did it run?
+    validations:
+      required: true

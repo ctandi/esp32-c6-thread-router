@@ -19,6 +19,21 @@ Security problems do not belong in public issues. See [SECURITY.md](SECURITY.md)
 
 Tell us the exact model, the flash size, what worked and for how long it ran. A board is only listed as tested if someone really tested that release on it.
 
+## Build it yourself
+
+You need [Docker](https://docs.docker.com/get-docker/) and a PC with Linux (or Windows with WSL).
+
+```bash
+git clone https://github.com/ctandi/esp32-c6-thread-router.git
+cd esp32-c6-thread-router
+tools/build.sh --no-sign     # builds the firmware
+firmware/test/run.sh         # tests that need no board (needs gcc)
+```
+
+`tools/build.sh` without `--no-sign` also signs the firmware with your own key, which it creates on first use. A board with your build only accepts updates signed with your key.
+
+To write it to a board over USB, install [esptool](https://docs.espressif.com/projects/esptool/) and run `tools/flash.sh --erase`. This erases the board.
+
 ## Change code or documentation
 
 1. For anything larger than a small fix, open an issue first, so nobody works for nothing.
