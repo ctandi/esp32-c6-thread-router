@@ -14,6 +14,7 @@
 #include "esp_https_ota.h"
 #include "esp_log.h"
 #include "esp_ota_ops.h"
+#include "esp_partition.h"
 #include "esp_system.h"
 #include "esp_timer.h"
 #include "mbedtls/sha256.h"
@@ -45,6 +46,7 @@ static manifest_t s_manifest;
 static bool (*s_web_ok)(void);
 static esp_ota_handle_t s_upload;
 static const esp_partition_t *s_upload_partition;
+static size_t s_upload_length;
 
 static uint32_t uptime_s(void)
 {
@@ -55,6 +57,9 @@ static void set_state(update_state_t state, const char *error)
 {
     xSemaphoreTake(s_lock, portMAX_DELAY);
     s_status.state = state;
+    if (state == UPDATE_CHECKING) {
+        s_status.progress = 0;  // or the previous attempt's figure stays visible
+    }
     snprintf(s_status.error, sizeof(s_status.error), "%s", error ? error : "");
     xSemaphoreGive(s_lock);
     if (error) {
@@ -193,6 +198,15 @@ static bool sha_matches(const esp_partition_t *partition, int length, const char
     return ok && strcasecmp(text, expected) == 0;
 }
 
+// Only the parts that get written are erased, so the signature of an earlier attempt can still
+// sit behind the new data, and a file without one would pass with it. Erase that block.
+static esp_err_t erase_behind(const esp_partition_t *partition, size_t length)
+{
+    size_t block = partition->erase_size;
+    size_t offset = (length + block - 1) / block * block;
+    return offset < partition->size ? esp_partition_erase_range(partition, offset, block) : ESP_OK;
+}
+
 static const char *download(const manifest_t *m)
 {
     const esp_partition_t *partition = esp_ota_get_next_update_partition(NULL);
@@ -240,6 +254,9 @@ static const char *download(const manifest_t *m)
     }
     if (!error && !sha_matches(partition, m->size, m->sha256)) {
         error = "The checksum does not match.";
+    }
+    if (!error && erase_behind(partition, m->size) != ESP_OK) {
+        error = "The flash memory could not be written.";
     }
     if (error) {
         esp_https_ota_abort(ota);
@@ -322,6 +339,7 @@ esp_err_t updater_upload_begin(size_t size)
     if (err != ESP_OK) {
         xSemaphoreGive(s_busy);
     } else {
+        s_upload_length = 0;
         set_state(UPDATE_DOWNLOADING, NULL);
     }
     return err;
@@ -329,13 +347,22 @@ esp_err_t updater_upload_begin(size_t size)
 
 esp_err_t updater_upload_write(const void *data, size_t length)
 {
-    return esp_ota_write(s_upload, data, length);
+    esp_err_t err = esp_ota_write(s_upload, data, length);
+    if (err == ESP_OK) {
+        s_upload_length += length;
+    }
+    return err;
 }
 
 esp_err_t updater_upload_finish(void)
 {
     // esp_ota_end checks the checksum and the signature.
-    esp_err_t err = esp_ota_end(s_upload);
+    esp_err_t err = erase_behind(s_upload_partition, s_upload_length);
+    if (err == ESP_OK) {
+        err = esp_ota_end(s_upload);
+    } else {
+        esp_ota_abort(s_upload);
+    }
     if (err == ESP_OK) {
         esp_app_desc_t description;
         err = esp_ota_get_partition_description(s_upload_partition, &description);

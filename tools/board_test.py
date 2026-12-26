@@ -293,8 +293,9 @@ def upload(router, data):
 
 
 def unchanged(version):
-    body = running(version=version)
-    return bool(body)
+    """Still the same version. Waits first: an accepted file only restarts the board after a moment."""
+    time.sleep(10)
+    return bool(wait_for(lambda: running(version=version), 30))
 
 
 def throwaway_signature():
@@ -350,15 +351,23 @@ def updates():
     check("a download with the wrong checksum is refused", "checksum" in error.lower(), error)
     check("... and nothing changed", unchanged(base))
 
+    # Each unsigned file follows a signed attempt for the same program, whose signature must
+    # not be reused.
+    unsigned = (FIRMWARE / "build-good/esp-thread-router.bin").read_bytes()
+    foreign = (FIRMWARE / "build-crash/esp-thread-router.bin").read_bytes()
     for label, data in (("signed with another key", other_key), ("damaged", bytes(damaged)),
-                        ("without a signature", (FIRMWARE / "build-good/esp-thread-router.bin").read_bytes())):
+                        ("without a signature", unsigned), ("of another program without a signature", foreign)):
         code, text = upload(router, data)
         check(f"an uploaded file {label} is refused", code == 400, f"{code} {text}")
     check("... and nothing changed", unchanged(base))
 
     server.offer(good, image)
     router.api("POST", "update/install")
-    progress = wait_for(lambda: (p := update_state(router).get("progress", 0)) >= 20 and p, 300, pause=1)
+    def halfway():
+        state = update_state(router)
+        return state.get("state") == "downloading" and 20 <= state.get("progress", 0) <= 80 and state["progress"]
+
+    progress = wait_for(halfway, 300, pause=1)
     check("the download is running", bool(progress), f"{progress} %")
     usb_reset()
     time.sleep(3)

@@ -336,14 +336,14 @@ The plan is made to be carried out **in one run without questions**. If the run 
 
 **M3: Updates**
 
-- [ ] Signing, check, slow download, upload, self-test, rollback.
-- [ ] Test on the board: a good update works; wrong signature, damaged file and a reset during download change nothing; firmware that crashes on purpose is undone.
+- [x] Signing, check, slow download, upload, self-test, rollback.
+- [x] Test on the board: a good update works; wrong signature, damaged file and a reset during download change nothing; firmware that crashes on purpose is undone.
 
 **M4: API, login, border router for Home Assistant**
 
-- [ ] Login, tokens, local API, OTBR endpoints, mock device.
-- [ ] `python-otbr-api` passes against mock and board. The Docker Home Assistant adds the router.
-- [ ] A test calls every address without login and expects a refusal.
+- [x] Login, tokens, local API, OTBR endpoints, mock device.
+- [x] `python-otbr-api` passes against mock and board. The Docker Home Assistant adds the router.
+- [x] A test calls every address without login and expects a refusal.
 
 **M5: Diagnostics and radio**
 
@@ -431,6 +431,9 @@ Tools read them directly. Their content is never printed, logged or committed.
 
 Newest entry first: date, milestone, what was decided or measured, and why.
 
+- **2026-12-26, M3, on the board:** `tools/board_test.py updates` passes: downloads with another signing key, damaged, under a wrong version number or with a wrong checksum are refused; uploads with another key, damaged or unsigned are refused; a reset at 21 % of a download changes nothing; a good update takes 51 s including the restart and passes its self-test; a crashing firmware is undone; upload by hand works. Two faults were found and fixed. An unsigned upload was accepted right after a signed attempt for the same program, because that attempt's signature was still in the flash behind the new data; the block is now erased before checking. And the progress of the previous attempt stayed visible while the next one started.
+- **2026-12-26, M4, on the board:** 103 of 103 access checks pass, including every address without login. `python-otbr-api` passes all 14 checks, including removing and restoring the network. Home Assistant in Docker added the real board as border router and through the project's integration (30 entities).
+- **2026-12-26, M2, on the board:** 50 restarts over USB, each back within 20 to 28 s (average 22 s), never less than 157,640 bytes free.
 - **2026-12-26, M5, interruption count checked on the board:** The first hook also counted Wi-Fi cutting off replies to received messages, which are not among the router's own transmissions. It now counts in the driver function every failed transmission passes (checked: 27 Wi-Fi breaks, 27 cut off, 27 "channel not available"). A build fails if a new ESP-IDF renames that function. With no Thread devices attached, between 3 % and 22 % of transmissions were cut off over five minutes, and more in the first minute after start. So few messages make the percentage jumpy, so the health rating now needs 50 transmissions instead of 20 before it judges.
 - **2026-12-26, M2, radio found no network:** Once, after the board had been erased over USB while Wi-Fi and Thread were running, the Wi-Fi scan found no network at all, not even the neighbours'. It stayed so across resets over USB and with an earlier build that had worked. A short deep sleep, which powers the radio part down, cured it. It did not happen on the second try. Likely cause (not proven): a restart by software resets the radio hardware, a reset over USB does not. The firmware now resets it on every start, as a precaution. `tools/board_test.py setup` passed afterwards from an erased board (137 s to a working network).
 - **2026-12-26, M0, one hour on the board** (the early build without web server, diagnostics or MQTT): 217,080 bytes free after one hour, never below 213,056, no restart. OpenThread logged "Invalid RIO prefix length, ignored" 35 times: something in the home network sends an announcement it does not accept.
