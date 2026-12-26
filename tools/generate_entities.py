@@ -44,6 +44,12 @@ def integration(entities):
     return "\n".join(lines) + "\n"
 
 
+def web(entities):
+    rows = [{"key": e["key"], "name": e["name"], "unit": e.get("unit", ""), "help": e["help"]} for e in entities]
+    body = ",\n".join("  " + json.dumps(row, ensure_ascii=False) for row in rows)
+    return f"// SPDX-License-Identifier: MPL-2.0\n// {NOTE}\nconst ENTITIES = [\n{body}\n];\n"
+
+
 def documentation(entities):
     lines = ["# Values the router reports", "", f"<!-- {NOTE} -->", "",
              "The web interface, the local API, MQTT and the Home Assistant integration all show these values.",
@@ -63,6 +69,7 @@ def main():
     outputs = {
         "firmware/components/diagnostics/include/entities_gen.h": firmware(entities),
         "custom_components/esp_thread_router/entities.py": integration(entities),
+        "web/entities.js": web(entities),
         "docs/entities.md": documentation(entities),
     }
     stale = []

@@ -17,6 +17,19 @@ jobs:
       - uses: actions/checkout@v7
       - name: C tests
         run: firmware/test/run.sh
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Python packages for the tests
+        run: pip install playwright==1.66.1 pyyaml==6.0.5
+      - name: Shared value list is up to date
+        run: tools/generate_entities.py --check
+      - name: Web interface size
+        run: tools/pack_web.py --size
+      - name: Local API against the mock device
+        run: tools/api_test.py
+      - name: Web interface in a browser
+        run: playwright install --with-deps chromium && tools/web_test.py
 
   firmware:
     name: Firmware build

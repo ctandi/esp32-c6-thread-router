@@ -20,6 +20,9 @@ def pack(path):
 
 
 def main():
+    if len(sys.argv) < 2 or (sys.argv[1].startswith("-") and sys.argv[1] != "--size"):
+        print(__doc__)
+        return 2
     if sys.argv[1] == "--size":
         web = pathlib.Path(__file__).resolve().parent.parent / "web"
         total = sum(len(pack(p)) for p in web.iterdir() if p.suffix in TYPES)

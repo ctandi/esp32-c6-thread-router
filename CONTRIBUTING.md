@@ -30,6 +30,12 @@ tools/build.sh --no-sign     # builds the firmware
 firmware/test/run.sh         # tests that need no board (needs gcc)
 ```
 
+You can also try the web interface without a board. This starts a pretend router with made-up values at http://127.0.0.1:8080, with the password `test-password`:
+
+```bash
+tools/mock_device.py --password test-password
+```
+
 `tools/build.sh` without `--no-sign` also signs the firmware with your own key, which it creates on first use. A board with your build only accepts updates signed with your key.
 
 To write it to a board over USB, install [esptool](https://docs.espressif.com/projects/esptool/) and run `tools/flash.sh --erase`. This erases the board.

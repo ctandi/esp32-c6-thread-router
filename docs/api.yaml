@@ -1,0 +1,280 @@
+# SPDX-License-Identifier: MPL-2.0
+# The router's local web API. Changes that break clients need a new version number
+# in the path. Plain HTTP: use it only inside your own network.
+openapi: 3.0.3
+info:
+  title: ESP Thread Router local API
+  version: "1"
+  description: |
+    Log in with POST /router/v1/login, then send the session cookie, and for
+    changing requests the header X-CSRF-Token. Programs use a token created on
+    the router as "Authorization: Bearer TOKEN". The /node and /api addresses
+    follow ot-br-posix and accept their own token, also as HTTP basic password.
+components:
+  securitySchemes:
+    session: {type: apiKey, in: cookie, name: session}
+    token: {type: http, scheme: bearer}
+    otbr: {type: http, scheme: basic}
+paths:
+  /router/v1/info:
+    get:
+      summary: "Product, version and whether a password is set"
+      security: []
+      responses: {"200": {description: Done}}
+  /router/v1/setup:
+    post:
+      summary: "Set the first admin password (first 30 minutes only)"
+      security: []
+      requestBody: {description: "JSON members: password", content: {application/json: {}}}
+      responses: {"200": {description: Done}}
+  /router/v1/login:
+    post:
+      summary: "Start a session; answers with the CSRF value and sets the cookie"
+      security: []
+      requestBody: {description: "JSON members: password", content: {application/json: {}}}
+      responses: {"200": {description: Done}}
+  /router/v1/session:
+    get:
+      summary: "The CSRF value of the current session"
+      security: [{session: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/logout:
+    post:
+      summary: "End the session"
+      security: [{session: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/status:
+    get:
+      summary: "All values (see entities.md) and a few flags"
+      security: [{session: []}, {token: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/history:
+    get:
+      summary: "Hourly figures of the last 24 hours"
+      security: [{session: []}, {token: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/devices:
+    get:
+      summary: "Radio neighbours and registered device names"
+      security: [{session: []}, {token: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/topology:
+    get:
+      summary: "Routers and their links, from the last read"
+      security: [{session: []}, {token: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+    post:
+      summary: "Read the network map again (takes a few seconds)"
+      security: [{session: []}, {token: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/events:
+    get:
+      summary: "Recent events"
+      security: [{session: []}, {token: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/thread:
+    get:
+      summary: "State of the Thread network, without secrets"
+      security: [{session: []}, {token: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/thread/create:
+    post:
+      summary: "Create a network with random keys"
+      security: [{session: []}]
+      requestBody: {description: "JSON members: name, channel, replace", content: {application/json: {}}}
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/thread/join:
+    post:
+      summary: "Join a network"
+      security: [{session: []}]
+      requestBody: {description: "JSON members: dataset (hex), replace", content: {application/json: {}}}
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/thread/enable:
+    post:
+      summary: "Switch Thread on"
+      security: [{session: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/thread/disable:
+    post:
+      summary: "Switch Thread off"
+      security: [{session: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/thread/leave:
+    post:
+      summary: "Remove the network from the router"
+      security: [{session: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/thread/dataset:
+    post:
+      summary: "The dataset including the network key"
+      security: [{session: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/channels/scan:
+    post:
+      summary: "Measure all Thread channels"
+      security: [{session: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/channels/move:
+    post:
+      summary: "Move the network to another channel"
+      security: [{session: []}]
+      requestBody: {description: "JSON members: channel", content: {application/json: {}}}
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/radio:
+    get:
+      summary: "Radio mode and radio test"
+      security: [{session: []}, {token: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/radio/test:
+    post:
+      summary: "Start the radio test"
+      security: [{session: []}]
+      requestBody: {description: "JSON members: rloc16", content: {application/json: {}}}
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+    delete:
+      summary: "Stop the radio test"
+      security: [{session: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/settings:
+    get:
+      summary: "Settings, without passwords"
+      security: [{session: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+    post:
+      summary: "Change some settings"
+      security: [{session: []}]
+      requestBody: {description: "JSON members: any of the settings, mqtt_password, mqtt_ca", content: {application/json: {}}}
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/tokens:
+    get:
+      summary: "Which access tokens exist"
+      security: [{session: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+    post:
+      summary: "Create a token; shown only once"
+      security: [{session: []}]
+      requestBody: {description: "JSON members: name (integration or otbr)", content: {application/json: {}}}
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/tokens/{name}:
+    delete:
+      summary: "Revoke a token"
+      security: [{session: []}]
+      parameters: [{name: name, in: path, required: true, schema: {type: string}}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/password:
+    post:
+      summary: "Change the admin password"
+      security: [{session: []}]
+      requestBody: {description: "JSON members: old, new", content: {application/json: {}}}
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/restart:
+    post:
+      summary: "Restart"
+      security: [{session: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/factory_reset:
+    post:
+      summary: "Erase everything"
+      security: [{session: []}]
+      requestBody: {description: "JSON members: password", content: {application/json: {}}}
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/wifi:
+    get:
+      summary: "State of a Wi-Fi change"
+      security: [{session: []}, {}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+    post:
+      summary: "Connect to another Wi-Fi"
+      security: [{session: []}, {}]
+      requestBody: {description: "JSON members: ssid, password", content: {application/json: {}}}
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/wifi/scan:
+    get:
+      summary: "Search for Wi-Fi networks"
+      security: [{session: []}, {}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/update:
+    get:
+      summary: "State of the updater"
+      security: [{session: []}, {token: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/update/check:
+    post:
+      summary: "Look for a new version"
+      security: [{session: []}, {token: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/update/install:
+    post:
+      summary: "Install the new version"
+      security: [{session: []}, {token: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/update/upload:
+    post:
+      summary: "Install a firmware file (application/octet-stream)"
+      security: [{session: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /router/v1/diagnostics:
+    get:
+      summary: "Diagnostic file, free of secrets"
+      security: [{session: []}, {token: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /api/actions:
+    get:
+      summary: "Tells the client to use camelCase names"
+      security: [{session: []}, {otbr: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /node/ba-id:
+    get:
+      summary: "Border agent ID"
+      security: [{session: []}, {otbr: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /node/ext-address:
+    get:
+      summary: "Extended address"
+      security: [{session: []}, {otbr: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /node/coprocessor/version:
+    get:
+      summary: "OpenThread version"
+      security: [{session: []}, {otbr: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /node/state:
+    get:
+      summary: "Thread role"
+      security: [{session: []}, {otbr: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+    put:
+      summary: "\"enable\" or \"disable\""
+      security: [{session: []}, {otbr: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /node:
+    delete:
+      summary: "Remove the network"
+      security: [{session: []}, {otbr: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /node/dataset/active:
+    get:
+      summary: "Active dataset"
+      security: [{session: []}, {otbr: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+    put:
+      summary: "Set the active dataset"
+      security: [{session: []}, {otbr: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+    delete:
+      summary: "Remove the active dataset"
+      security: [{session: []}, {otbr: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+  /node/dataset/pending:
+    get:
+      summary: "Pending dataset"
+      security: [{session: []}, {otbr: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+    put:
+      summary: "Set a pending dataset"
+      security: [{session: []}, {otbr: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}
+    delete:
+      summary: "Remove the pending dataset"
+      security: [{session: []}, {otbr: []}]
+      responses: {"200": {description: Done}, "401": {description: Login needed}}

@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: MPL-2.0
+// Generated from shared/entities.yaml by tools/generate_entities.py. Do not edit.
+const ENTITIES = [
+  {"key": "health", "name": "Health", "unit": "", "help": "Good, Fair or Poor"},
+  {"key": "health_reason", "name": "Health reason", "unit": "", "help": "One sentence explaining the health rating"},
+  {"key": "lost_messages", "name": "Lost Thread messages", "unit": "%", "help": "Messages given up after all repeats, last 5 minutes"},
+  {"key": "interrupted_by_wifi", "name": "Interrupted by own Wi-Fi", "unit": "%", "help": "Thread transmissions cut off because the router's own Wi-Fi needed the radio"},
+  {"key": "channel_busy", "name": "Thread channel busy", "unit": "%", "help": "Transmissions where the channel was taken by others"},
+  {"key": "retries", "name": "Repeated transmissions", "unit": "%", "help": "Repeats per message"},
+  {"key": "damaged_frames", "name": "Damaged packets received", "unit": "%", "help": "Received packets with errors"},
+  {"key": "thread_role", "name": "Thread role", "unit": "", "help": "leader, router, child, detached or disabled"},
+  {"key": "thread_channel", "name": "Thread channel", "unit": "", "help": "11 to 26"},
+  {"key": "thread_network_name", "name": "Thread network name", "unit": "", "help": "Name of the Thread network"},
+  {"key": "thread_devices", "name": "Thread devices", "unit": "", "help": "Devices that registered a name with the router"},
+  {"key": "thread_neighbors", "name": "Direct Thread neighbours", "unit": "", "help": "Devices this router talks to directly"},
+  {"key": "thread_children", "name": "Thread child devices", "unit": "", "help": "Mostly battery devices attached to this router"},
+  {"key": "thread_routers", "name": "Thread routers", "unit": "", "help": "Routers in the network, including this one"},
+  {"key": "other_border_routers", "name": "Other border routers", "unit": "", "help": "Other border routers seen on the home network"},
+  {"key": "thread_rx_packets", "name": "Thread packets received", "unit": "", "help": "Since start"},
+  {"key": "thread_tx_packets", "name": "Thread packets sent", "unit": "", "help": "Since start"},
+  {"key": "routed_in_packets", "name": "Packets into Thread", "unit": "", "help": "Forwarded from the home network"},
+  {"key": "routed_out_packets", "name": "Packets out of Thread", "unit": "", "help": "Forwarded to the home network"},
+  {"key": "wifi_signal", "name": "Wi-Fi signal", "unit": "dBm", "help": "Closer to zero is better"},
+  {"key": "wifi_channel", "name": "Wi-Fi channel", "unit": "", "help": "1 to 14"},
+  {"key": "wifi_reconnects", "name": "Wi-Fi reconnects", "unit": "", "help": "Since start"},
+  {"key": "uptime", "name": "Running time", "unit": "s", "help": "Seconds since start"},
+  {"key": "free_memory", "name": "Free memory", "unit": "B", "help": "Free memory now"},
+  {"key": "lowest_free_memory", "name": "Lowest free memory", "unit": "B", "help": "Least free memory since start"},
+  {"key": "temperature", "name": "Chip temperature", "unit": "°C", "help": "Inside the chip, not the room"},
+  {"key": "restart_reason", "name": "Last restart reason", "unit": "", "help": "Why the router started"},
+  {"key": "radio_mode", "name": "Radio mode", "unit": "", "help": "Balanced, Prefer Thread or Automatic"},
+  {"key": "radio_priority", "name": "Radio priority now", "unit": "", "help": "What is in use at the moment"}
+];
