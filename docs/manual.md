@@ -17,7 +17,12 @@ For version 0.1.0-beta.1. This is a test version.
 
 Use the [web installer](https://ctandi.github.io/esp32-c6-thread-router/). You need Chrome or Edge on a computer, an ESP32-C6 board with at least 4 MB of flash and a USB cable that carries data.
 
-The installer asks for your Wi-Fi name and password. It has to be a 2.4 GHz network. After that the board only needs power.
+The installer asks whether to erase the board:
+
+- **Tick "Erase device"** on a new board or to start from scratch. This removes everything, including the admin password and the Thread network. Thread devices then have to be paired again.
+- **Leave it empty** to update or repair a router. Its settings and Thread network stay.
+
+After erasing, enter your Wi-Fi name and password. It has to be a 2.4 GHz network. After that the board only needs power.
 
 ## First start
 

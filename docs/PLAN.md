@@ -378,7 +378,7 @@ The plan is made to be carried out **in one run without questions**. If the run 
 
 ### 10.3 For the owner, afterwards
 
-- [ ] Make an offline copy of the signing key.
+- [x] Make an offline copy of the signing key.
 - [ ] Read the README and look at the web interface.
 - [ ] Test button and LED.
 - [ ] Install from the web page on an erased board.
@@ -431,6 +431,9 @@ Tools read them directly. Their content is never printed, logged or committed.
 
 Newest entry first: date, milestone, what was decided or measured, and why.
 
+- **2026-12-27, web installer:** The owner found no way to erase. On a board that already runs this firmware, ESP Web Tools hides the question about erasing, and for the same version also the install entry. The page now always offers installing and then asks about erasing. `tools/site_test.py` checks this with a simulated board; it fails without the change. The page had also claimed that a first installation always erases, which was wrong.
+- **2026-12-27, review of login and updates (reading the code only):** One gap, not fixed yet: if a new firmware cannot connect to Wi-Fi at all, the self-test accepts it after 10 minutes, because the home network might be down. Going back to the previous version would be the safer choice. Planned for the next beta, with a test on the board.
+- **2026-12-27, USB:** Opening the USB port with `tools/device.py` restarts the board (restart reason "USB"). Its description said otherwise.
 - **2026-12-26, first hour of the published beta on the board,** no Thread device attached: no restart, no Wi-Fi reconnect, free memory steady at 161 KB (lowest 101,924 bytes). 62 of 63 readings answered; one request timed out about 80 s after the start, with nothing in the event list. 16 % of Thread transmissions were cut off by Wi-Fi (379 attempts). Losses could not be measured without a device. **Open for the next version:** with a Wi-Fi signal around -75 dBm the health rating flips between Good and Fair; it needs different limits for getting worse and getting better.
 - **2026-12-26, M9:** `v0.1.0-beta.1` published as a pre-release with web flasher and update list. The published files, fetched from the web page, were written to the erased board: working network 31 s later, and the router reached GitHub to check for updates. Ten more restarts passed (20 to 22 s). The installer page was opened in a browser; installing through its button has not been tried. Publishing the page failed once, because GitHub accepts it only from `main`; the release now starts that job there. The long-term test writes to `long-test.csv` on the development PC (not in the repository).
 - **2026-12-26, M7 and M8, on the board:** `tools/mqtt_test.py` passes: 30 entities including the update, unavailable without the broker, back after restarts of broker and Home Assistant, gone while the integration has access and back afterwards. Encrypted MQTT connects with the right certificate and refuses a wrong one. The router announces `_esp-thread-router._tcp` and `_meshcop._udp` on the network. Home Assistant finding it by itself is only covered by unit tests, because Docker does not pass those announcements on.

@@ -26,7 +26,7 @@ PROVISIONING, PROVISIONED = 3, 4
 
 
 def open_port(name):
-    """Opens the port without resetting the board."""
+    """Opens the port. On Linux this restarts a XIAO ESP32-C6, so do not use it to just have a look."""
     port = serial.Serial()
     port.port = name
     port.baudrate = 115200
