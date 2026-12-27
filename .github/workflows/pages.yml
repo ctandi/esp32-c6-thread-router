@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["site/**", "tools/build_site.py", ".github/workflows/pages.yml"]
+    paths: ["site/**", "tools/build_site.py", "tools/generate_boards.py", ".github/workflows/pages.yml"]
 
 permissions:
   contents: read

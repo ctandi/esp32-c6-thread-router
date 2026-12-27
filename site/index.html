@@ -27,7 +27,7 @@
 <section>
 <h2>You need</h2>
 <ul>
-<li>An ESP32-C6 board with at least 4 MB of flash. Tested: Seeed Studio XIAO ESP32-C6.</li>
+<li>An ESP32-C6 board with at least 4 MB of flash. Tested: Seeed Studio XIAO ESP32-C6. Other boards are experimental.</li>
 <li>A USB cable that carries data, not only power.</li>
 <li>A computer with Chrome or Edge. Phones and tablets cannot do this.</li>
 <li>Your Wi-Fi name and password. It has to be a 2.4 GHz network.</li>
@@ -48,6 +48,11 @@
 </ol>
 <p class="version" id="version">Looking for the current version…</p>
 <div id="install" hidden>
+<div id="board-row" hidden>
+<p><label for="board">Your board</label>
+<select id="board"></select></p>
+<p id="board-note" aria-live="polite"></p>
+</div>
 <esp-web-install-button id="button">
 <button slot="activate">Install</button>
 <span slot="unsupported">This browser cannot install over USB. Use Chrome or Edge on a computer.</span>

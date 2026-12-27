@@ -10,15 +10,18 @@
 import argparse
 import functools
 import http.server
+import json
 import pathlib
 import subprocess
 import sys
 import tempfile
 import threading
+import urllib.parse
 
 from playwright.sync_api import expect, sync_playwright
 
 import build_site
+import generate_boards
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 VERSION = "0.2.0"
@@ -57,13 +60,18 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def check(browser, url, label, version, screenshots):
+def check(browser, url, label, version, screenshots, board=None):
     page = browser.new_page(viewport={"width": 900, "height": 900})
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.add_init_script(f"({FAKE_PORT})({'null' if version is None else repr(version)})")
     page.goto(url)
-    page.get_by_role("button", name="Install").click()
+    install = page.get_by_role("button", name="Install")
+    if board:
+        choose_board(page, board)
+    else:
+        expect(page.locator("#board-row")).to_be_hidden()
+    install.click()
     dialog = page.locator("ewt-install-dialog")
     entry = dialog.get_by_text("Install ESP Thread Router", exact=True)
     expect(entry).to_be_visible(timeout=15000)
@@ -88,28 +96,77 @@ def check(browser, url, label, version, screenshots):
     print(f"PASS {label}: installing is offered, erasing can be chosen or left out")
 
 
+def choose_board(page, board):
+    install = page.get_by_role("button", name="Install")
+    expect(page.locator("#board")).to_be_visible()
+    expect(install).to_be_hidden()  # nothing is preselected
+    page.select_option("#board", board)
+
+
+def check_boards(browser, url, boards):
+    """Every board must load its own manifest, whose files exist, with its own board file."""
+    page = browser.new_page()
+    page.add_init_script(f"({FAKE_PORT})(null)")
+    page.goto(url)
+    install = page.get_by_role("button", name="Install")
+    for board in generate_boards.release_list(boards):
+        page.select_option("#board", board["id"])
+        expect(install).to_be_visible()
+        path = page.locator("#button").get_attribute("manifest")
+        if path != f"flash/beta/{board['id']}/manifest.json":
+            raise SystemExit(f"{board['id']}: wrong manifest {path}")
+        base = url + path
+        parts = page.request.get(base).json()["builds"][0]["parts"]
+        if sorted(p["offset"] for p in parts) != [0x0, 0x8000, 0x9000, 0xF000, 0x10000]:
+            raise SystemExit(f"{board['id']}: wrong parts")
+        for part in parts:
+            response = page.request.get(urllib.parse.urljoin(base, part["path"]))
+            if not response.ok:
+                raise SystemExit(f"{board['id']}: missing {part['path']}")
+            if part["offset"] == 0xF000 and response.body() != generate_boards.board_file(board["number"]):
+                raise SystemExit(f"{board['id']}: wrong board file")
+        experimental = board["status"] == "experimental" and board["id"] != "generic_esp32c6"
+        expect(page.locator("#board-note a")).to_have_count(1 if experimental else 0)
+    page.select_option("#board", "")
+    expect(install).to_be_hidden()
+    page.close()
+    print(f"PASS boards: {len(boards)} boards each load their own files")
+
+
+def run(browser, work, flasher, screenshots, boards):
+    """Builds the site from stand-in files, with or without a board list, and checks it."""
+    label = "boards" if boards else "no-board-list"
+    files, site = work / f"files-{label}", work / f"site-{label}"
+    files.mkdir()
+    for name in [name for name, _ in build_site.PARTS] + [build_site.app_name(VERSION)]:
+        (files / name).write_bytes(b"test")
+    if boards:
+        (files / "boards.json").write_text(json.dumps(generate_boards.release_list(boards)))
+    subprocess.run([sys.executable, ROOT / "tools/build_site.py", site, "--flasher", flasher,
+                    "--local", VERSION, files], check=True, stdout=subprocess.DEVNULL)
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=site))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_address[1]}/"
+    board = "xiao_esp32c6" if boards else None
+    check(browser, url, f"{label}, same version", VERSION, screenshots, board)
+    check(browser, url, f"{label}, older version", "0.1.0", screenshots, board)
+    check(browser, url, f"{label}, other firmware", None, screenshots, board)
+    if boards:
+        check_boards(browser, url, boards)
+    server.shutdown()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--flasher", required=True)
     parser.add_argument("--screenshots")
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory() as work:
-        files, site = pathlib.Path(work) / "files", pathlib.Path(work) / "site"
-        files.mkdir()
-        for name in [name for name, _ in build_site.PARTS] + [build_site.app_name(VERSION)]:
-            (files / name).write_bytes(b"test")
-        subprocess.run([sys.executable, ROOT / "tools/build_site.py", site, "--flasher", args.flasher,
-                        "--local", VERSION, files], check=True, stdout=subprocess.DEVNULL)
-        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=site))
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        with sync_playwright() as p:
-            browser = p.chromium.launch()
-            url = f"http://127.0.0.1:{server.server_address[1]}/"
-            check(browser, url, "same-version", VERSION, args.screenshots)
-            check(browser, url, "older-version", "0.1.0", args.screenshots)
-            check(browser, url, "other-firmware", None, args.screenshots)
-            browser.close()
-        server.shutdown()
+    boards, _ = generate_boards.load()
+    with tempfile.TemporaryDirectory() as work, sync_playwright() as p:
+        browser = p.chromium.launch()
+        run(browser, pathlib.Path(work), args.flasher, args.screenshots, boards)
+        run(browser, pathlib.Path(work), args.flasher, args.screenshots, None)
+        browser.close()
 
 
 if __name__ == "__main__":

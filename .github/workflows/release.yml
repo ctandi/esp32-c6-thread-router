@@ -23,7 +23,10 @@ jobs:
           grep -q "\"version\": \"$version\"" custom_components/esp_thread_router/manifest.json || { echo "::error::manifest.json does not say $version"; exit 1; }
           test -f "docs/releases/$version.md" || { echo "::error::docs/releases/$version.md is missing"; exit 1; }
       - name: Tests
-        run: firmware/test/run.sh
+        run: |
+          pip install pyyaml==6.0.5
+          tools/generate_boards.py --check
+          firmware/test/run.sh
       - name: Build
         run: |
           ROUTER_VERSION="${GITHUB_REF_NAME#v}" tools/build.sh --no-sign
@@ -50,7 +53,9 @@ jobs:
           cp firmware/build/esp-thread-router-signed.bin "dist/esp-thread-router-$version.bin"
           cp firmware/build/bootloader/bootloader.bin firmware/build/partition_table/partition-table.bin \
              firmware/build/ota_data_initial.bin dist/
-          (cd dist && sha256sum *.bin > SHA256SUMS)
+          # The web installer offers exactly the boards this firmware knows.
+          tools/generate_boards.py --release-list dist/boards.json
+          (cd dist && sha256sum *.bin boards.json > SHA256SUMS)
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
