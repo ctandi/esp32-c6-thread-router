@@ -1,17 +1,17 @@
-# ESP32-C6 Thread Router
+# ESP32-C6 Thread Border Router
 
-Turn one small ESP32-C6 board into a Thread border router for your smart home, with a clear web interface, real diagnostics and safe updates.
+Free, open source firmware that turns one ESP32-C6 board into a **Thread border router over Wi-Fi**, for Home Assistant, Matter and other smart home systems. You install it from your browser, without compiling anything, and get a web interface, diagnostics and signed updates.
 
 > [!WARNING]
 > **Beta.** An early test version, run on only one kind of board, for days rather than months. Do not rely on it for anything that must not fail. What is tested and what is not is listed in the notes of each [release](https://github.com/ctandi/esp32-c6-thread-router/releases).
 
-**[Install from your browser](https://ctandi.github.io/esp32-c6-thread-router/)** · [Manual](docs/manual.md) · [If something does not work](docs/troubleshooting.md)
+**[Install from your browser](https://ctandi.github.io/esp32-c6-thread-router/)** · [Manual](docs/manual.md) · [Boards](docs/boards.md) · [Questions and answers](docs/faq.md) · [If something does not work](docs/troubleshooting.md)
 
-![The overview page of the web interface: health of the Thread network, lost messages over the last day and the connected devices](docs/screenshots/overview.png)
+![Web interface of the ESP32-C6 Thread border router: health of the Thread network, lost messages over the last day and the connected devices](docs/screenshots/overview.png)
 
 *The web interface, shown with made-up sample data.*
 
-## What is this for?
+## What is a Thread border router for?
 
 Many new smart home devices, for example Matter sensors, buttons and lamps, use a radio network called **Thread**. Your home network does not speak Thread, so you need a translator between the two: a **Thread border router**.
 
@@ -33,7 +33,7 @@ You also need a Matter controller such as Home Assistant to control Matter devic
 - **Safe updates:** signed, installed over the network, and undone automatically if something goes wrong.
 - **Local:** no account, no cloud, no tracking. The router only contacts GitHub to look for updates, and you can switch that off.
 
-## Is one chip enough?
+## Is one ESP32-C6 enough for a Thread border router?
 
 It is a compromise, and you should know it before you start.
 
