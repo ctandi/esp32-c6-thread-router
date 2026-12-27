@@ -383,7 +383,7 @@ The plan is made to be carried out **in one run without questions**. If the run 
 - [ ] Test button and LED.
 - [ ] Install from the web page on an erased board.
 - [ ] Pair a real Thread device with a phone.
-- [ ] Add the router and the integration to the live Home Assistant.
+- [x] Add the router and the integration to the live Home Assistant.
 
 **v0.1.0** follows when this list is done and the router has run for 7 days without a crash. Only the owner publishes it.
 
@@ -431,6 +431,7 @@ Tools read them directly. Their content is never printed, logged or committed.
 
 Newest entry first: date, milestone, what was decided or measured, and why.
 
+- **2026-12-27, 7-day run started (about 13:58):** The owner updated the router from beta 1 to beta 2 on its Updates page, added the integration through the Marketplace on Home Assistant 2026.12.3, and moved the router to its own power supply. All 30 entities report, no errors in the Home Assistant log, Wi-Fi signal -53 dBm, one battery-powered Matter device connected. Home Assistant's history now replaces `tools/long_test.py`. Evaluate from 2027-01-03: restarts, memory, Wi-Fi reconnects, lost messages.
 - **2026-12-27, Marketplace:** The owner wants the integration added through the Marketplace (built into Home Assistant 2026.11, formerly HACS), and it stays optional beside MQTT. The repository already qualified; categories, connectivity, a dark icon and instructions were added. Read in Home Assistant 2026.12.3: without a normal release the Marketplace installs from `main` and offers every commit as an update, unless "Include pre-releases" is chosen. Adding it on a real Home Assistant is left to the owner.
 - **2026-12-27, `v0.1.0-beta.2`:** A new version that cannot connect to Wi-Fi is now undone after 10 minutes, and the health rating averages the Wi-Fi signal. On the board, tried as updates over USB (`tools/board_test.py trial`): a build without Wi-Fi was rejected by its self-test and the router was back on the old version after 616 s; a beta 2 build was accepted, with Thread and the border router running. The published file has the right checksum and signature; installing it over the network from beta 1 is left to the owner. The steadier health rating is shown by the PC test only.
 - **2026-12-27, a test spoiled:** The development PC crashed during the first run of the no-Wi-Fi test. The power cut undid the new firmware before its self-test had judged it, so the run was repeated.
