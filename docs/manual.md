@@ -17,7 +17,7 @@ For version 0.1.0-beta.3. This is a test version.
 
 Use the [web installer](https://ctandi.github.io/esp32-c6-thread-router/). You need Chrome or Edge on a computer, an ESP32-C6 board with at least 4 MB of flash and a USB cable that carries data.
 
-First choose your board from the list, so that the router uses the right pins for its status light. All boards are in [boards.md](boards.md). If yours is missing, choose **Other or unknown board**: the router then drives no pins. A XIAO must be chosen by name, otherwise its antenna does not work properly. You can change the board later under Settings.
+First choose your board from the list, so that the router uses the right pins for its status light. See the [list of boards](boards.md). If yours is missing, choose **Other or unknown board**: the router then drives no pins. A XIAO must be chosen by name, otherwise its antenna does not work properly. You can change the board later under Settings.
 
 Only the Seeed Studio XIAO ESP32-C6 has been tested. The others are experimental: [please tell us how it went](https://github.com/ctandi/esp32-c6-thread-router/issues/new?template=board_report.yml).
 
@@ -55,7 +55,7 @@ The button is the one labelled BOOT.
 | blinking twice a second | setup hotspot |
 | on all the time | installing an update |
 
-Colour LEDs show the same patterns in dim white. Which boards have a light the router uses is listed in [boards.md](boards.md).
+Colour LEDs show the same patterns in dim white. Which boards have a light the router uses is shown in the [list of boards](boards.md).
 
 ## The web pages
 
@@ -102,7 +102,7 @@ Press the button above, or do it step by step:
 
 On an older Home Assistant, add the repository to [HACS](https://hacs.xyz) as a custom repository of the type "Integration".
 
-The values are listed in [entities.md](entities.md). Most are marked as diagnostic values.
+The values are in the [list of values](entities.md). Most are marked as diagnostic values.
 
 ## MQTT
 
@@ -113,7 +113,7 @@ Open **Settings**, MQTT: switch it on and enter the broker address, for example 
 | Topic | Content |
 |---|---|
 | `esp-thread-router/<id>/availability` | `online` or `offline` |
-| `esp-thread-router/<id>/state` | all values as JSON, keys as in [entities.md](entities.md) |
+| `esp-thread-router/<id>/state` | all values as JSON, keys as in the [list of values](entities.md) |
 | `esp-thread-router/<id>/update` | installed and newest version |
 | `esp-thread-router/<id>/update/install` | send `install` to start an update |
 
@@ -123,7 +123,7 @@ If you remove the integration and want Home Assistant to use MQTT again, also pr
 
 ## Other programs
 
-The router has a local web API, described in [api.yaml](api.yaml). Changes need the admin session. Reading values also works with an access token.
+The router has a local web API, described in [this file](api.yaml). Changes need the admin session. Reading values also works with an access token.
 
 ## Updates
 

@@ -19,7 +19,7 @@ If the router finds no network at all, for example right after installing: unplu
 ## The status light does nothing
 
 - Check the board under Settings. After changing it, restart the router.
-- Not every board has a light the router can use, see [boards.md](boards.md).
+- Not every board has a light the router can use, see the [list of boards](boards.md).
 - A running router flashes only once every 10 seconds, very briefly.
 - The boards other than the XIAO are experimental. If the right board is chosen and the light stays dark, [please report it](https://github.com/ctandi/esp32-c6-thread-router/issues/new?template=board_report.yml).
 

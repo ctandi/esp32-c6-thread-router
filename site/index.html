@@ -4,19 +4,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Install ESP32-C6 Thread Router</title>
-<meta name="description" content="Turn an ESP32-C6 board into a Thread border router. Install from the browser.">
+<title>ESP32-C6 Thread Border Router: install from your browser</title>
+<meta name="description" content="Free firmware that turns one ESP32-C6 board into a Thread border router over Wi-Fi, for Home Assistant and Matter. Install from Chrome or Edge, without compiling.">
+<link rel="canonical" href="https://ctandi.github.io/esp32-c6-thread-router/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ESP32-C6 Thread Border Router: install from your browser">
+<meta property="og:description" content="Free firmware that turns one ESP32-C6 board into a Thread border router over Wi-Fi, for Home Assistant and Matter.">
+<meta property="og:url" content="https://ctandi.github.io/esp32-c6-thread-router/">
+<meta property="og:image" content="https://ctandi.github.io/esp32-c6-thread-router/preview.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
-<h1>ESP32-C6 Thread Router</h1>
-<p>Turns one small ESP32-C6 board into a Thread border router for your smart home. You install it here, from your browser.</p>
+<!-- navigation -->
+<h1>ESP32-C6 Thread Border Router</h1>
+<p>Free firmware that turns one small ESP32-C6 board into a Thread border router over Wi-Fi, for Home Assistant, Matter and other smart home systems. You install it here, from your browser.</p>
 
 <section>
 <h2>Read this first</h2>
-<table>
+<table class="facts">
 <tr><th>One radio</th><td>The ESP32-C6 has one radio for both Wi-Fi and Thread. While it uses Wi-Fi it cannot hear Thread, so some messages get lost. The router shows how often, but cannot prevent it. Espressif recommends two chips for border routers. Do not use this for locks, alarms or anything else that must never fail.</td></tr>
 <tr><th>Early version</th><td id="maturity">This is a test version. Expect faults.</td></tr>
 <tr><th>Erasing</th><td>The installer asks whether to erase the board. Erasing removes everything on it, including the Thread network. Thread devices then have to be paired again.</td></tr>
@@ -27,7 +35,7 @@
 <section>
 <h2>You need</h2>
 <ul>
-<li>An ESP32-C6 board with at least 4 MB of flash. Tested: Seeed Studio XIAO ESP32-C6. Other boards are experimental.</li>
+<li>An ESP32-C6 board with at least 4 MB of flash. Tested: Seeed Studio XIAO ESP32-C6. <a href="boards.html">Other boards</a> are experimental.</li>
 <li>A USB cable that carries data, not only power.</li>
 <li>A computer with Chrome or Edge. Phones and tablets cannot do this.</li>
 <li>Your Wi-Fi name and password. It has to be a 2.4 GHz network.</li>
@@ -65,8 +73,9 @@
 <section>
 <h2>After installing</h2>
 <ul>
-<li><a href="https://github.com/ctandi/esp32-c6-thread-router/blob/main/docs/manual.md">Manual</a>, including Home Assistant and MQTT</li>
-<li><a href="https://github.com/ctandi/esp32-c6-thread-router/blob/main/docs/troubleshooting.md">If something does not work</a></li>
+<li><a href="manual.html">Manual</a>, including Home Assistant and MQTT</li>
+<li><a href="troubleshooting.html">If something does not work</a></li>
+<li><a href="faq.html">Questions and answers</a></li>
 <li><a href="https://github.com/ctandi/esp32-c6-thread-router">Source code and bug reports</a></li>
 </ul>
 </section>

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""Puts together the GitHub Pages site: the web flasher and the update lists.
+"""Puts together the GitHub Pages site: the web flasher, the guides and the update lists.
 
   tools/build_site.py OUTPUT --flasher DIR          # releases from GitHub
   tools/build_site.py OUTPUT --flasher DIR --local VERSION DIR   # one set of local files, for tests
 
---flasher is the dist/web folder of the esp-web-tools package.
+--flasher is the dist/web folder of the esp-web-tools package. Needs the markdown package.
 """
 
 import argparse
@@ -18,6 +18,7 @@ import subprocess
 import tempfile
 
 import generate_boards
+import site_pages
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PARTS = (("bootloader.bin", 0x0), ("partition-table.bin", 0x8000), ("ota_data_initial.bin", 0x9000))
@@ -103,6 +104,7 @@ def main():
         shutil.rmtree(out)
     shutil.copytree(ROOT / "site", out)
     shutil.copytree(args.flasher, out / "esp-web-tools")
+    site_pages.build(ROOT, out)
     versions = {"stable": None, "beta": None, "boards": {"stable": None, "beta": None}}
 
     if args.local:

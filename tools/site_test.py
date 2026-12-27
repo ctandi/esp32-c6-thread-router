@@ -5,6 +5,7 @@
   tools/site_test.py --flasher DIR [--screenshots DIR]
 
 --flasher is the dist/web folder of the esp-web-tools package. Nothing is written to a real board.
+Needs the playwright, pyyaml and markdown packages.
 """
 
 import argparse
@@ -22,6 +23,8 @@ from playwright.sync_api import expect, sync_playwright
 
 import build_site
 import generate_boards
+import indexnow
+import site_pages
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 VERSION = "0.2.0"
@@ -133,6 +136,56 @@ def check_boards(browser, url, boards):
     print(f"PASS boards: {len(boards)} boards each load their own files")
 
 
+def check_pages(browser, url, site, screenshots):
+    """What search engines and phones see of every page."""
+    files = ["index.html"] + [page for _, page, *_ in site_pages.PAGES]
+    addresses = [site_pages.BASE + ("" if f == "index.html" else f) for f in files]
+    seen, links = {"title": set(), "description": set()}, []
+    ids = {}
+    for file, address in zip(files, addresses):
+        page = browser.new_page(viewport={"width": 390, "height": 844})
+        elsewhere = []
+        page.on("request", lambda r: None if r.url.startswith(url) else elsewhere.append(r.url))
+        page.goto(url + file, wait_until="networkidle")
+        title = page.title()
+        description = page.locator('meta[name="description"]').get_attribute("content")
+        for kind, value in (("title", title), ("description", description)):
+            if not value or value in seen[kind]:
+                raise SystemExit(f"{file}: {kind} is missing or used twice")
+            seen[kind].add(value)
+        if page.locator("h1").count() != 1:
+            raise SystemExit(f"{file}: needs exactly one main heading")
+        if page.locator('link[rel="canonical"]').get_attribute("href") != address:
+            raise SystemExit(f"{file}: wrong canonical address")
+        if page.locator('meta[property="og:url"]').get_attribute("content") != address:
+            raise SystemExit(f"{file}: wrong preview data")
+        if page.evaluate("document.documentElement.scrollWidth > window.innerWidth"):
+            raise SystemExit(f"{file}: scrolls sideways on a phone")
+        if elsewhere:
+            raise SystemExit(f"{file}: loads from other sites: {elsewhere}")
+        ids[file] = set(page.eval_on_selector_all("[id]", "all => all.map(e => e.id)"))
+        links += [(file, href) for href in page.eval_on_selector_all("a[href]", "all => all.map(e => e.getAttribute('href'))")]
+        if screenshots:
+            page.screenshot(path=pathlib.Path(screenshots) / f"page-{file.removesuffix('.html')}.png")
+        page.close()
+    repo = f"{site_pages.REPO}/blob/main/"
+    for file, href in links:
+        if href.startswith(repo):
+            if not (ROOT / href.removeprefix(repo).partition("#")[0]).exists():
+                raise SystemExit(f"{file}: link to a file that does not exist: {href}")
+        elif not href.startswith("http"):
+            target, _, anchor = href.partition("#")
+            target = "index.html" if target == "./" else target or file
+            if not (site / target).is_file() or (anchor and anchor not in ids.get(target, ())):
+                raise SystemExit(f"{file}: broken link {href}")
+    if indexnow.request_body(site)["urlList"] != addresses:
+        raise SystemExit("the sitemap does not list exactly the pages")
+    picture = (site / "preview.png").read_bytes()
+    if (int.from_bytes(picture[16:20], "big"), int.from_bytes(picture[20:24], "big")) != (1280, 640):
+        raise SystemExit("preview.png is not 1280 x 640")
+    print(f"PASS pages: {len(files)} pages, {len(links)} links, sitemap")
+
+
 def run(browser, work, flasher, screenshots, boards):
     """Builds the site from stand-in files, with or without a board list, and checks it."""
     label = "boards" if boards else "no-board-list"
@@ -153,6 +206,7 @@ def run(browser, work, flasher, screenshots, boards):
     check(browser, url, f"{label}, other firmware", None, screenshots, board)
     if boards:
         check_boards(browser, url, boards)
+        check_pages(browser, url, site, screenshots)
     server.shutdown()
 
 

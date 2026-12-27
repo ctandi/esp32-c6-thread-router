@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Python packages for the tests
-        run: pip install playwright==1.66.1 pyyaml==6.0.5
+        run: pip install playwright==1.66.1 pyyaml==6.0.5 markdown==3.11.5
       - name: Shared value list is up to date
         run: tools/generate_entities.py --check
       - name: Board list is up to date

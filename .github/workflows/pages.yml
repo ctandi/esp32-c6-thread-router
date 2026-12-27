@@ -5,7 +5,17 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["site/**", "tools/build_site.py", "tools/generate_boards.py", ".github/workflows/pages.yml"]
+    paths:
+      - "site/**"
+      - "docs/manual.md"
+      - "docs/boards.md"
+      - "docs/troubleshooting.md"
+      - "docs/faq.md"
+      - "tools/build_site.py"
+      - "tools/site_pages.py"
+      - "tools/generate_boards.py"
+      - "tools/indexnow.py"
+      - ".github/workflows/pages.yml"
 
 permissions:
   contents: read
@@ -24,6 +34,8 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # the sitemap takes its dates from the history
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
@@ -33,6 +45,8 @@ jobs:
           cd "$RUNNER_TEMP/ewt"
           npm pack esp-web-tools@10.5.2 --silent
           tar xzf esp-web-tools-10.5.2.tgz
+      - name: Turns the guides into pages (fixed version)
+        run: pip install markdown==3.11.5
       - name: Build the site
         env:
           GH_TOKEN: ${{ github.token }}
@@ -43,3 +57,6 @@ jobs:
           path: ${{ runner.temp }}/public
       - id: deploy
         uses: actions/deploy-pages@v5
+      - name: Tell search engines about the pages
+        continue-on-error: true  # publishing has succeeded at this point
+        run: tools/indexnow.py "$RUNNER_TEMP/public"
