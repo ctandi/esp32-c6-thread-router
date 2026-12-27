@@ -1,6 +1,6 @@
 # Manual
 
-For version 0.1.0-beta.2. This is a test version.
+For version 0.1.0-beta.3. This is a test version.
 
 - [Install](#install)
 - [First start](#first-start)
@@ -16,6 +16,12 @@ For version 0.1.0-beta.2. This is a test version.
 ## Install
 
 Use the [web installer](https://ctandi.github.io/esp32-c6-thread-router/). You need Chrome or Edge on a computer, an ESP32-C6 board with at least 4 MB of flash and a USB cable that carries data.
+
+First choose your board from the list, so that the router uses the right pins for its status light. All boards are in [boards.md](boards.md). If yours is missing, choose **Other or unknown board**: the router then drives no pins. A XIAO must be chosen by name, otherwise its antenna does not work properly. You can change the board later under Settings.
+
+Only the Seeed Studio XIAO ESP32-C6 has been tested. The others are experimental: [please tell us how it went](https://github.com/ctandi/esp32-c6-thread-router/issues/new?template=board_report.yml).
+
+On a board with two USB sockets, use the one for the chip itself, usually labelled "USB", not "UART".
 
 The installer asks whether to erase the board:
 
@@ -40,16 +46,16 @@ The button is the one labelled BOOT.
 |---|---|
 | less than 5 seconds | nothing |
 | 5 seconds (light blinks fast) | the board restarts with the setup hotspot, for a new Wi-Fi |
-| 12 seconds (light stays on) | factory reset: all settings, passwords and the Thread network are erased |
+| 12 seconds (light stays on) | factory reset: all settings, passwords and the Thread network are erased; the chosen board is kept |
 
-| Light (XIAO ESP32-C6) | Meaning |
+| Light | Meaning |
 |---|---|
 | short flash every 10 seconds | running |
 | slow blinking, once every 2 seconds | connecting to Wi-Fi |
 | blinking twice a second | setup hotspot |
 | on all the time | installing an update |
 
-Other boards have no light in this firmware.
+Colour LEDs show the same patterns in dim white. Which boards have a light the router uses is listed in [boards.md](boards.md).
 
 ## The web pages
 

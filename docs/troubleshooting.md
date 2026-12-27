@@ -9,11 +9,23 @@
 
 ## The Wi-Fi setup fails
 
+- On a board with two USB sockets, use the one for the chip itself, usually labelled "USB", not "UART".
 - Check the password. The network has to be 2.4 GHz.
 - Networks that need a user name (company or university Wi-Fi) do not work.
 - Move the board closer to your home router.
 
 If the router finds no network at all, for example right after installing: unplug the board, wait a few seconds and plug it in again. The radio can stay stuck through a reset over USB; only removing power is sure to clear it.
+
+## The status light does nothing
+
+- Check the board under Settings. After changing it, restart the router.
+- Not every board has a light the router can use, see [boards.md](boards.md).
+- A running router flashes only once every 10 seconds, very briefly.
+- The boards other than the XIAO are experimental. If the right board is chosen and the light stays dark, [please report it](https://github.com/ctandi/esp32-c6-thread-router/issues/new?template=board_report.yml).
+
+## Weak Wi-Fi on a XIAO
+
+Check that Settings says **Seeed Studio XIAO ESP32-C6**. As "other board" the router does not switch on the antenna.
 
 ## The web page does not open
 
