@@ -67,7 +67,7 @@ Other boards have no light in this firmware.
 
 ## Home Assistant
 
-There are two parts. You can use either or both.
+There are two parts. The first lets Home Assistant use your Thread network, but it shows **no values and no updates** of the router. For those, add the second part, or use [MQTT](#mqtt) instead if you already run an MQTT broker.
 
 ### 1. The border router itself
 
