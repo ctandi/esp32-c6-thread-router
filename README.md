@@ -28,7 +28,7 @@ You also need a Matter controller such as Home Assistant to control Matter devic
 - **Install from the browser:** connect the board by USB, click, enter your Wi-Fi. Nothing to compile.
 - **Web interface:** see at a glance whether your Thread network is healthy, and why not.
 - **Diagnostics:** packet loss, signal strength, connected devices, traffic and a network map.
-- **Home Assistant:** works with the built-in OpenThread Border Router integration, plus an integration of its own for diagnostics.
+- **Home Assistant:** works with the built-in OpenThread Border Router integration. Values and updates come through an optional integration from the Marketplace ([how to add it](docs/manual.md#2-diagnostics-and-updates-optional)) or through MQTT.
 - **Other systems:** MQTT and a documented local API for openHAB, ioBroker, Node-RED and others.
 - **Safe updates:** signed, installed over the network, and undone automatically if something goes wrong.
 - **Local:** no account, no cloud, no tracking. The router only contacts GitHub to look for updates, and you can switch that off.

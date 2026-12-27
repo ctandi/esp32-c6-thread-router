@@ -168,7 +168,7 @@ const T = {
     mqtt: 'MQTT', mqttOn: 'Send values to an MQTT broker', mqttUrl: 'Broker address', mqttUrlHint: 'mqtt://192.168.1.10:1883 or mqtts://broker.example:8883',
     mqttUser: 'User name', mqttPass: 'Password', passKeep: 'Leave empty to keep the stored password.',
     mqttCa: 'Own CA certificate (only for a private broker with TLS)', mqttForce: 'Announce to Home Assistant even though the integration is set up',
-    ha: 'Home Assistant integration', haSet: 'The integration has access.', haNotSet: 'Not set up. Install it through HACS, it finds the router by itself.',
+    ha: 'Home Assistant integration', haSet: 'The integration has access.', haNotSet: 'Not set up. Add it in the Home Assistant Marketplace, then it finds the router by itself.',
     haRevoke: 'Remove access',
     password: 'Admin password', oldPassword: 'Old password', newPassword: 'New password', changePassword: 'Change password', passwordChanged: 'Password changed.',
     system: 'System', restart: 'Restart', restartAsk: 'Restart the router now?', restarting: 'Restarting.',

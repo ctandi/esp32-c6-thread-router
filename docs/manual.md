@@ -67,7 +67,7 @@ Other boards have no light in this firmware.
 
 ## Home Assistant
 
-There are two parts. The first lets Home Assistant use your Thread network, but it shows **no values and no updates** of the router. For those, add the second part, or use [MQTT](#mqtt) instead if you already run an MQTT broker.
+There are two parts. The first lets Home Assistant use your Thread network, but it shows **no values and no updates** of the router. For those, add **one** of these: the router's own integration (part 2) or [MQTT](#mqtt). The integration is optional. MQTT shows the same values and offers updates too.
 
 ### 1. The border router itself
 
@@ -79,18 +79,28 @@ This uses Home Assistant's own integration, so Thread and Matter work as usual.
 
 If the router has no network yet, Home Assistant gives it your preferred Thread network, or creates one. To pair Matter devices with a phone, the network has to be Home Assistant's preferred network, and the phone needs its keys (Home Assistant companion app, "Sync Thread credentials").
 
-### 2. Diagnostics and updates
+### 2. Diagnostics and updates (optional)
 
-1. Install [HACS](https://hacs.xyz), if you do not have it.
-2. In HACS, add `https://github.com/ctandi/esp32-c6-thread-router` as a custom repository of the type "Integration", then download **ESP Thread Router**. Restart Home Assistant.
-3. Home Assistant usually finds the router by itself. If not, add the integration and enter the router's address.
-4. Enter the router's admin password. Home Assistant uses it once to create its own access key and does not keep it.
+The integration is installed through the Marketplace, which is built into Home Assistant 2026.11 and newer. Nothing is copied by hand, and the Marketplace tells you about new versions.
+
+[![Open your Home Assistant instance and show this repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ctandi&repository=esp32-c6-thread-router&category=integration)
+
+Press the button above, or do it step by step:
+
+1. Open Settings, **Marketplace**. The first time, read and accept the warning.
+2. Press **Add from link** at the top right, enter `https://github.com/ctandi/esp32-c6-thread-router` and press **Add**. If asked for the type, choose **Integration**. If asked to connect GitHub, follow the steps shown.
+3. While the project has only beta versions: open the menu on the repository's page and choose **Include pre-releases**. Without this, Home Assistant offers an "update" after every change to the source code, shown as a string of letters and numbers.
+4. Press **Install**. Restart Home Assistant if it asks, under Settings, System, Repairs.
+5. Open Settings, Devices & services. The router appears under **Discovered**. If it does not, choose **Add integration**, "ESP Thread Router", and enter the router's address.
+6. Enter the router's admin password. Home Assistant uses it once to create its own access key and does not keep it.
+
+On an older Home Assistant, add the repository to [HACS](https://hacs.xyz) as a custom repository of the type "Integration".
 
 The values are listed in [entities.md](entities.md). Most are marked as diagnostic values.
 
 ## MQTT
 
-For openHAB, ioBroker, Node-RED and others, or for Home Assistant without the integration above.
+For openHAB, ioBroker, Node-RED and others, and for Home Assistant if you do not want the integration above.
 
 Open **Settings**, MQTT: switch it on and enter the broker address, for example `mqtt://192.168.1.10:1883`, and user name and password. Use `mqtts://` for an encrypted connection; for a broker with its own certificate authority, paste that certificate.
 
@@ -101,7 +111,9 @@ Open **Settings**, MQTT: switch it on and enter the broker address, for example 
 | `esp-thread-router/<id>/update` | installed and newest version |
 | `esp-thread-router/<id>/update/install` | send `install` to start an update |
 
-Home Assistant finds these by itself. Once the integration above is set up, the router stops announcing itself over MQTT, so nothing shows up twice.
+Home Assistant finds these by itself. Once the integration above is set up, the router stops announcing itself to Home Assistant over MQTT, so nothing shows up twice. The topics above stay filled for other programs.
+
+If you remove the integration and want Home Assistant to use MQTT again, also press **Remove access** on the router under Settings, "Home Assistant integration". To have both at once, switch on "Announce to Home Assistant even though the integration is set up" in the MQTT settings.
 
 ## Other programs
 

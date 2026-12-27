@@ -1,8 +1,10 @@
 {
   "domain": "esp_thread_router",
   "name": "ESP Thread Router",
+  "categories": ["computers_network.routers_network", "hubs_protocols.wireless_protocols", "diy_makers.boards_hardware"],
   "codeowners": ["@ctandi"],
   "config_flow": true,
+  "connectivity": ["network"],
   "documentation": "https://github.com/ctandi/esp32-c6-thread-router",
   "integration_type": "device",
   "iot_class": "local_polling",
