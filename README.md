@@ -3,7 +3,7 @@
 Turn one small ESP32-C6 board into a Thread border router for your smart home, with a clear web interface, real diagnostics and safe updates.
 
 > [!WARNING]
-> **Beta.** A first test version, tried on one board for hours, not weeks. Do not rely on it for anything that must not fail. What is tested and what is not is listed in the [release notes](docs/releases/0.1.0-beta.1.md).
+> **Beta.** An early test version, tried on one board for hours, not weeks. Do not rely on it for anything that must not fail. What is tested and what is not is listed in the [release notes](docs/releases/0.1.0-beta.1.md).
 
 **[Install from your browser](https://ctandi.github.io/esp32-c6-thread-router/)** · [Manual](docs/manual.md) · [If something does not work](docs/troubleshooting.md)
 

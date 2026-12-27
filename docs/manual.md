@@ -1,6 +1,6 @@
 # Manual
 
-For version 0.1.0-beta.1. This is a test version.
+For version 0.1.0-beta.2. This is a test version.
 
 - [Install](#install)
 - [First start](#first-start)
@@ -111,7 +111,7 @@ The router has a local web API, described in [api.yaml](api.yaml). Changes need 
 
 The router looks for a new version once a day and tells you. It installs nothing by itself unless you switch that on under Updates. It only accepts firmware signed with the project's key.
 
-After an update the router tests itself. If the new version crashes, or cannot serve its web page or rejoin the Thread network while Wi-Fi works, it goes back to the previous version.
+After an update the router tests itself. If the new version crashes, or within 10 minutes does not manage to connect to Wi-Fi, serve its web page and rejoin the Thread network, it goes back to the previous version. That also happens if your home network is down just then; install the update again later.
 
 You can also install a signed firmware file by hand on the Updates page. Downloading runs slowly on purpose, so that Thread keeps working.
 

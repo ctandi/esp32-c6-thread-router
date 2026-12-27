@@ -32,7 +32,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 ENTITIES = yaml.safe_load((ROOT / "shared/entities.yaml").read_text(encoding="utf-8"))
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml"}
-VERSION = "0.1.0-beta.1"
+VERSION = "0.1.0-beta.2"
 # An example dataset made of zeros and counting bytes, not a real network.
 SAMPLE_TLVS = (
     "0e080000000000010000"                  # active timestamp
