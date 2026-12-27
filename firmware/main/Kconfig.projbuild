@@ -7,6 +7,13 @@ menu "Thread router"
             Never enable this in a release. A firmware built with it crashes a
             few seconds after start, so that an update to it must be undone.
 
+    config ROUTER_TEST_NO_WIFI
+        bool "Never connect to Wi-Fi (only to test the rollback)"
+        default n
+        help
+            Never enable this in a release. A firmware built with it looks for a
+            network that does not exist, so that an update to it must be undone.
+
     config ROUTER_TEST_WIFI_OUTAGE
         int "Pretend the Wi-Fi network is gone for this many seconds (test only, 0 = off)"
         default 0

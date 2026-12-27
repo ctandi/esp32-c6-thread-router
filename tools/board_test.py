@@ -6,12 +6,16 @@
   tools/board_test.py setup       # ERASES the board, then sets it up from nothing
   tools/board_test.py restarts 50
   tools/board_test.py outage      # the Wi-Fi network disappears for three minutes
-  tools/board_test.py updates     # good, wrongly signed, damaged, interrupted, crashing
+  tools/board_test.py updates     # good, wrongly signed, damaged, interrupted, crashing, without Wi-Fi
+  tools/board_test.py trial DIR   # runs firmware/DIR as a fresh update; no login, settings stay
+  tools/board_test.py slots       # which slot is accepted or rejected (restarts the board)
+  tools/board_test.py restore     # back to the firmware from before the trial
 
 Addresses, passwords and tokens stay in ~/.config/esp-thread-router/ and are not printed.
 The test builds allow updates over plain HTTP. Never publish them.
 """
 
+import binascii
 import functools
 import hashlib
 import http.server
@@ -20,6 +24,7 @@ import os
 import pathlib
 import shutil
 import socket
+import struct
 import subprocess
 import sys
 import threading
@@ -41,7 +46,16 @@ VARIANTS = {
     "good": ("0.1.0-test.2", ""),
     "crash": ("0.1.0-test.3", "CONFIG_ROUTER_TEST_CRASH=y"),
     "outage": ("0.1.0-test.4", "CONFIG_ROUTER_TEST_WIFI_OUTAGE=180"),
+    "nowifi": ("0.1.0-test.5", "CONFIG_ROUTER_TEST_NO_WIFI=y"),
 }
+
+# Where the boot loader keeps which of the two firmware slots to start, and in what state.
+OTADATA, OTADATA_SIZE = 0x9000, 0x2000
+SLOTS = (0x10000, 0x200000)
+NEW, EMPTY = 0, 0xFFFFFFFF
+STATES = {0: "new", 1: "testing itself", 2: "accepted", 3: "rejected by the self-test", 4: "undone by a restart",
+          EMPTY: "not set"}
+OTADATA_COPY = WORK / "otadata-before.bin"
 
 failures = []
 
@@ -90,6 +104,77 @@ def flash(folder, erase=False):
                            "0x8000", str(build / "partition_table/partition-table.bin"),
                            "0x9000", str(build / "ota_data_initial.bin"),
                            "0x10000", str(build / "esp-thread-router-signed.bin")], check=True, capture_output=True)
+
+
+# ---------- trying a build as an update, over USB ----------
+#
+# Needs no login and keeps settings and the Thread network. The build goes into the unused slot,
+# marked as a fresh update, so the router runs its self-test on it. Do not touch the USB port
+# until the test is over: any restart undoes a firmware that is still testing itself.
+
+def esptool(*arguments, after="hard_reset"):
+    tool = shutil.which("esptool") or shutil.which("esptool.py")
+    subprocess.run([tool, "--chip", "esp32c6", "-p", PORT, "-b", "460800", "--after", after, *map(str, arguments)],
+                   check=True, capture_output=True)
+
+
+def read_otadata():
+    WORK.mkdir(exist_ok=True)
+    path = WORK / "otadata.bin"
+    esptool("read_flash", OTADATA, OTADATA_SIZE, path)
+    return path.read_bytes()
+
+
+def checksum(sequence):
+    return binascii.crc32(struct.pack("<I", sequence), 0xFFFFFFFF)
+
+
+def entries(data):
+    """For each of the two records: (sequence, state), or None if it is empty."""
+    result = []
+    for offset in (0, 0x1000):
+        sequence, state, crc = struct.unpack_from("<I20xII", data, offset)
+        result.append((sequence, state) if sequence != EMPTY and crc == checksum(sequence) else None)
+    return result
+
+
+def slot_of(sequence):
+    return (sequence - 1) % 2
+
+
+def show_slots():
+    for entry in entries(read_otadata()):
+        if entry:
+            print(f"slot {slot_of(entry[0])}: {STATES.get(entry[1], entry[1])} (update number {entry[0]})")
+
+
+def trial(folder):
+    before = read_otadata()
+    found = entries(before)
+    usable = [(e[0], i) for i, e in enumerate(found) if e and e[1] not in (3, 4)]
+    if not usable:
+        sys.exit("the board has no record of the running firmware")
+    running_sequence, running_record = max(usable)
+    OTADATA_COPY.write_bytes(before)
+    target = 1 - slot_of(running_sequence)
+    sequence = max(e[0] for e in found if e) + 1
+    while slot_of(sequence) != target:
+        sequence += 1
+    record = 1 - running_record
+    data = bytearray(before[record * 0x1000 : (record + 1) * 0x1000])
+    data[:32] = struct.pack("<I20sII", sequence, b"\xff" * 20, NEW, checksum(sequence))
+    path = WORK / "otadata-new.bin"
+    path.write_bytes(data)
+    # The board stays in the loader between the two writes, so it starts the new build exactly once.
+    esptool("write_flash", SLOTS[target], FIRMWARE / folder / "esp-thread-router-signed.bin", after="no_reset")
+    esptool("write_flash", OTADATA + record * 0x1000, path)
+    print(f"{folder} is starting from slot {target} as a new update")
+
+
+def restore():
+    """Goes back to the firmware that ran before the last trial."""
+    esptool("write_flash", OTADATA, OTADATA_COPY)
+    print("back to the firmware from before the trial")
 
 
 def url():
@@ -315,7 +400,7 @@ def throwaway_signature():
 
 
 def updates():
-    for name in ("test", "good", "crash"):
+    for name in ("test", "good", "crash", "nowifi"):
         if not signed(name).exists():
             sys.exit("run tools/board_test.py builds first")
     base, good, crash = (VARIANTS[n][0] for n in ("test", "good", "crash"))
@@ -391,6 +476,15 @@ def updates():
           body["values"]["restart_reason"] if body else "the old version did not come back")
 
     router = owner()
+    server.offer(VARIANTS["nowifi"][0], signed("nowifi").read_bytes())
+    error, _ = install(router, seconds=60)
+    check("the firmware without Wi-Fi is downloaded", error == "timeout", error)
+    start = time.monotonic()
+    body = wait_for(lambda: running(version=good, uptime_below=300), 900, pause=10)
+    check("a firmware that cannot connect to Wi-Fi is undone", bool(body),
+          f"back after {time.monotonic() - start + 60:.0f} s" if body else "the old version did not come back")
+
+    router = owner()
     code, text = upload(router, signed("test").read_bytes())
     check("a signed file can be uploaded by hand", code == 200, f"{code} {text}")
     check("the uploaded version runs", bool(wait_for(lambda: running(version=base, uptime_below=200), 240)))
@@ -400,9 +494,12 @@ def updates():
 
 
 def main():
-    actions = {"builds": builds, "setup": setup, "outage": outage, "updates": updates}
+    actions = {"builds": builds, "setup": setup, "outage": outage, "updates": updates, "slots": show_slots,
+               "restore": restore}
     if len(sys.argv) == 3 and sys.argv[1] == "restarts":
         restarts(int(sys.argv[2]))
+    elif len(sys.argv) == 3 and sys.argv[1] == "trial":
+        trial(sys.argv[2])
     elif len(sys.argv) == 2 and sys.argv[1] in actions:
         actions[sys.argv[1]]()
     else:

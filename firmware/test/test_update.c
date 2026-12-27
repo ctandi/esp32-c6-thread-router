@@ -26,9 +26,11 @@ int main(void)
     in.thread_ok = false;
     in.elapsed_s = SELFTEST_LIMIT_S;
     CHECK(selftest_step(&in) == SELFTEST_ROLLBACK);
+    // Firmware that cannot connect to Wi-Fi must not be kept.
+    in.thread_ok = true;
     in.wifi_connected = false;
-    CHECK(selftest_step(&in) == SELFTEST_ACCEPT);
-    in.elapsed_s = 100;
+    CHECK(selftest_step(&in) == SELFTEST_ROLLBACK);
+    in.elapsed_s = SELFTEST_LIMIT_S - 1;
     CHECK(selftest_step(&in) == SELFTEST_WAIT);
     return TEST_DONE();
 }

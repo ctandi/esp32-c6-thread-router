@@ -39,6 +39,8 @@ See [One radio for Wi-Fi and Thread](manual.md#one-radio-for-wi-fi-and-thread). 
 
 The router keeps the old version. The Updates page and the event list on the Diagnostics page say why.
 
+If the update seemed to work but the old version is back about 10 minutes later, the new one did not pass its self-test. The most common harmless reason is that your Wi-Fi was not available during those 10 minutes. Check your home network and install the update again.
+
 ## Report a problem
 
 Download the diagnostic file on the Diagnostics page and [open an issue](https://github.com/ctandi/esp32-c6-thread-router/issues). Say which board you use.

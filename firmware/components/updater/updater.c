@@ -412,6 +412,8 @@ static bool selftest(void)
     case SELFTEST_ROLLBACK:
         ESP_LOGE(TAG, "Self-test failed, going back to the previous version");
         esp_ota_mark_app_invalid_rollback_and_reboot();
+        // Only reached if there is no older version to go back to.
+        esp_ota_mark_app_valid_cancel_rollback();
         return true;
     }
     return true;

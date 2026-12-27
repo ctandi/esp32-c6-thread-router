@@ -60,10 +60,7 @@ selftest_result_t selftest_step(const selftest_input_t *in)
     if (in->web_ok && in->wifi_connected && (!in->has_network || in->thread_ok)) {
         return SELFTEST_ACCEPT;
     }
-    if (in->elapsed_s < SELFTEST_LIMIT_S) {
-        return SELFTEST_WAIT;
-    }
-    // Without Wi-Fi it may be the home network that is down, not the firmware.
-    // Running this long without a crash then counts as success.
-    return in->wifi_connected ? SELFTEST_ROLLBACK : SELFTEST_ACCEPT;
+    // A missing Wi-Fi connection counts as a failure too. The home network may be down, but if the
+    // new firmware is the reason, keeping it would leave no way back except the USB cable.
+    return in->elapsed_s < SELFTEST_LIMIT_S ? SELFTEST_WAIT : SELFTEST_ROLLBACK;
 }

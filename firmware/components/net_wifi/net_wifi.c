@@ -181,6 +181,11 @@ void net_wifi_start(const char *ssid, const char *password, net_wifi_ready_cb_t 
 {
     s_ready_cb = on_ready;
     set_credentials(ssid, password);
+#if CONFIG_ROUTER_TEST_NO_WIFI
+    // Only for testing: look for a name that does not exist.
+    memset(s_config.sta.ssid, 0, sizeof(s_config.sta.ssid));
+    strcpy((char *)s_config.sta.ssid, "no-such-network-etr-test");
+#endif
     wifi_mode_t mode = WIFI_MODE_STA;
     esp_wifi_get_mode(&mode);
     ESP_ERROR_CHECK(esp_wifi_set_mode(s_ap ? WIFI_MODE_APSTA : WIFI_MODE_STA));
