@@ -1,6 +1,6 @@
 # Plan: more boards, beta 3, being found
 
-Written 2026-12-27, not started. It adds to [PLAN.md](PLAN.md); its decisions D1 to D11, traps and rules for a run (section 10.1) apply here too. Work through N1 to N7 in order. Tick a box only after the check really ran, and write results into the log of PLAN.md.
+Written and carried out 2026-12-27. Results are in the log of PLAN.md. It adds to [PLAN.md](PLAN.md); its decisions D1 to D11, traps and rules for a run (section 10.1) apply here too. Work through N1 to N7 in order. Tick a box only after the check really ran, and write results into the log of PLAN.md.
 
 ## Goal
 
@@ -41,20 +41,20 @@ For each board find out:
 - pins that must be set for the board to stay powered
 - anything connected to a pin we would drive
 
-- [ ] A board is **offered** only if all of this holds: at least 4 MB flash; own USB reachable (setup over USB and the log use it); radio works without a power or antenna trick we cannot confirm; the pins we drive are confirmed by the maker's schematic or pin table, **or** by two independent sources. Arduino and Zephyr count as sources; shop pages, forum posts and AI answers do not.
-- [ ] If only the light is unclear, offer the board without a light.
-- [ ] Clones sold under one name ("SuperMini") differ. Offer them without light unless several makers' pin tables agree.
-- [ ] Write everything to `docs/boards.md`: offered boards with sources, and boards left out with the reason. Copy facts, not text or files from others.
+- [x] A board is **offered** only if all of this holds: at least 4 MB flash; own USB reachable (setup over USB and the log use it); radio works without a power or antenna trick we cannot confirm; the pins we drive are confirmed by the maker's schematic or pin table, **or** by two independent sources. Arduino and Zephyr count as sources; shop pages, forum posts and AI answers do not.
+- [x] If only the light is unclear, offer the board without a light.
+- [x] Clones sold under one name ("SuperMini") differ. Offer them without light unless several makers' pin tables agree.
+- [x] Write everything to `docs/boards.md`: offered boards with sources, and boards left out with the reason. Copy facts, not text or files from others.
 
 Aim for quality: six well-documented boards are better than twenty guesses.
 
 ## N2: Board list and firmware
 
-- [ ] `shared/boards.yaml` with id, number, name, flash, button, light (pin, polarity, kind), antenna pins, sources, status (`tested` or `experimental`). Numbers are stored on routers: 0 (XIAO) and 1 (other board) stay, new ones are only added at the end, none is ever reused.
-- [ ] Extend the generator, including `--check` in CI. `board.c` works from the table; no `if` per board.
-- [ ] The external antenna setting appears only for boards that have the switch.
-- [ ] RGB lights through ESP-IDF's RMT driver, dim, written only when the light changes. Leave them out if this costs more than 20 KB or needs another component.
-- [ ] Board file: marker, format version, board number, checksum. The firmware reads it with a raw flash read and never writes it. Damaged, missing or unknown means "no board file".
+- [x] `shared/boards.yaml` with id, number, name, flash, button, light (pin, polarity, kind), antenna pins, sources, status (`tested` or `experimental`). Numbers are stored on routers: 0 (XIAO) and 1 (other board) stay, new ones are only added at the end, none is ever reused.
+- [x] Extend the generator, including `--check` in CI. `board.c` works from the table; no `if` per board.
+- [x] The external antenna setting appears only for boards that have the switch.
+- [x] RGB lights through ESP-IDF's RMT driver, dim, written only when the light changes. Leave them out if this costs more than 20 KB or needs another component.
+- [x] Board file: marker, format version, board number, checksum. The firmware reads it with a raw flash read and never writes it. Damaged, missing or unknown means "no board file".
 
 Which board applies, at every start:
 
@@ -67,33 +67,33 @@ Which board applies, at every start:
 
 **Trap:** `settings_save` writes only values that differ from the ones in memory. An existing XIAO therefore has **no** stored board, and changing the default would silently turn it into "other board" and stop driving its antenna switch. Always write the result of the table explicitly, before any pin is driven.
 
-- [ ] PC tests for the whole table, damaged board files, a choice changed by hand that survives a restart, factory reset, and an update from beta 2 on a XIAO.
-- [ ] API, `docs/api.yaml`, mock device and web interface use the new list. Unknown values are refused.
+- [x] PC tests for the whole table, damaged board files, a choice changed by hand that survives a restart, factory reset, and an update from beta 2 on a XIAO.
+- [x] API, `docs/api.yaml`, mock device and web interface use the new list. Unknown values are refused.
 
 ## N3: Test builds and installer
 
-- [ ] Build the firmware once. Create one board file per offered board and check each against the list.
-- [ ] `tools/build_site.py`: one manifest per board and channel, all pointing to the same firmware file. The manifest name stays "ESP Thread Router". Releases without a board list (beta 1 and 2) still build.
-- [ ] Installer page: a plain selection list above the button, with nothing chosen at first, so nobody installs for the wrong board by accident. Order: tested, experimental, "Other or unknown board (no light)". Next to an experimental board: *"Experimental: nobody has reported a test on this board yet. Please tell us how it went"*, with a link to the board report form.
-- [ ] Say which USB socket to use on boards with two.
-- [ ] `tools/site_test.py`: every board loads the right manifest and board file, the button stays off until a board is chosen, erasing is still asked.
-- [ ] Size limit, API, web, integration and secret checks pass locally or in CI. Run heavy local jobs one after the other; the PC crashed once while several ran.
-- [ ] **With a spare board only:** install from an erased board, restart, update from beta 2 to this build with settings kept, light, button for 5 seconds.
+- [x] Build the firmware once. Create one board file per offered board and check each against the list.
+- [x] `tools/build_site.py`: one manifest per board and channel, all pointing to the same firmware file. The manifest name stays "ESP Thread Router". Releases without a board list (beta 1 and 2) still build.
+- [x] Installer page: a plain selection list above the button, with nothing chosen at first, so nobody installs for the wrong board by accident. Order: tested, experimental, "Other or unknown board (no light)". Next to an experimental board: *"Experimental: nobody has reported a test on this board yet. Please tell us how it went"*, with a link to the board report form.
+- [x] Say which USB socket to use on boards with two.
+- [x] `tools/site_test.py`: every board loads the right manifest and board file, the button stays off until a board is chosen, erasing is still asked.
+- [x] Size limit, API, web, integration and secret checks pass locally or in CI. Run heavy local jobs one after the other; the PC crashed once while several ran.
+- [ ] **With a spare board only:** install from an erased board, restart, update from beta 2 to this build with settings kept, light, button for 5 seconds. **Not done: no spare board was connected.**
 
 ## N4: README and feedback
 
-- [ ] README: short table of boards with status. Say clearly that all except the XIAO are experimental and that **any feedback is welcome, also "it just works"**, with a link to the form.
-- [ ] Correct the README's outdated link to the beta 1 release notes.
-- [ ] Update `docs/tested-boards.md`, the manual, troubleshooting and PLAN.md section 11.
-- [ ] Board report form: selection list with the offered boards and "another board"; ask for light, button, Wi-Fi signal and running time.
+- [x] README: short table of boards with status. Say clearly that all except the XIAO are experimental and that **any feedback is welcome, also "it just works"**, with a link to the form.
+- [x] Correct the README's outdated link to the beta 1 release notes.
+- [x] Update `docs/tested-boards.md`, the manual, troubleshooting and PLAN.md section 11.
+- [x] Board report form: selection list with the offered boards and "another board"; ask for light, button, Wi-Fi signal and running time.
 
 ## N5: Release beta 3
 
-- [ ] All of N2 to N4 is pushed and CI is green.
-- [ ] Version `0.1.0-beta.3` in `firmware/version.txt`, the integration's manifest, mock device and manual. Release notes in `docs/releases/`, with an honest list of what was not run on hardware. Their first paragraph appears in the router and Home Assistant.
-- [ ] `release.yml` attaches the board list. Tag, wait for the release and the web page.
-- [ ] Check the **published** files: checksum, signature against the owner's key, version, every manifest and board file, update list.
-- [ ] Tell the owner that Home Assistant will offer beta 3, and to wait with it until the 7-day run has been evaluated.
+- [x] All of N2 to N4 is pushed and CI is green.
+- [x] Version `0.1.0-beta.3` in `firmware/version.txt`, the integration's manifest, mock device and manual. Release notes in `docs/releases/`, with an honest list of what was not run on hardware. Their first paragraph appears in the router and Home Assistant.
+- [x] `release.yml` attaches the board list. Tag, wait for the release and the web page.
+- [x] Check the **published** files: checksum, signature against the owner's key, version, every manifest and board file, update list.
+- [x] Tell the owner that Home Assistant will offer beta 3, and to wait with it until the 7-day run has been evaluated.
 
 ## N6: Being found
 
@@ -101,28 +101,28 @@ Starting point on 2026-12-27: a web search for the repository's own name did not
 
 **On GitHub**
 
-- [ ] Set the homepage link to the web installer. Sharpen the description: "ESP32-C6 Thread border router", Home Assistant, Matter, web installer.
-- [ ] Complete the topics (20 at most, only fitting ones).
-- [ ] README: the first two sentences say what it is in the words people search for. Clear headings, useful picture descriptions, no keyword lists.
-- [ ] Create a preview picture (1280 x 640) in the project's style. GitHub accepts it only by hand, so it goes on the owner's list.
+- [x] Set the homepage link to the web installer. Sharpen the description: "ESP32-C6 Thread border router", Home Assistant, Matter, web installer.
+- [x] Complete the topics (20 at most, only fitting ones).
+- [x] README: the first two sentences say what it is in the words people search for. Clear headings, useful picture descriptions, no keyword lists.
+- [x] Create a preview picture (1280 x 640) in the project's style. GitHub accepts it only by hand, so it goes on the owner's list.
 
 **On the project's web page**
 
-- [ ] `tools/build_site.py` also turns the manual, boards, troubleshooting and a new FAQ into web pages in the same plain style, with navigation. The Markdown files stay the only source.
-- [ ] The FAQ answers real questions briefly and honestly, such as: Can one ESP32-C6 be a Thread border router? Does it work with Home Assistant and Matter? Why do messages get lost with one radio? Which boards work?
-- [ ] Every page: its own title and description, canonical address, preview data (Open Graph), one main heading. Structured data only for facts; no ratings or invented reviews.
-- [ ] `sitemap.xml` with real change dates. A `robots.txt` in a project folder has no effect, so do not add one.
-- [ ] Nothing loaded from other sites, no tracking, no cookies.
-- [ ] Automatic checks: titles and descriptions present and different, links work, sitemap matches the pages, no sideways scrolling on a phone.
-- [ ] IndexNow (Bing and others) tells search engines about changed pages from `pages.yml`. It sends only public page addresses. A failure must not stop publishing.
+- [x] `tools/build_site.py` also turns the manual, boards, troubleshooting and a new FAQ into web pages in the same plain style, with navigation. The Markdown files stay the only source.
+- [x] The FAQ answers real questions briefly and honestly, such as: Can one ESP32-C6 be a Thread border router? Does it work with Home Assistant and Matter? Why do messages get lost with one radio? Which boards work?
+- [x] Every page: its own title and description, canonical address, preview data (Open Graph), one main heading. Structured data only for facts; no ratings or invented reviews.
+- [x] `sitemap.xml` with real change dates. A `robots.txt` in a project folder has no effect, so do not add one.
+- [x] Nothing loaded from other sites, no tracking, no cookies.
+- [x] Automatic checks: titles and descriptions present and different, links work, sitemap matches the pages, no sideways scrolling on a phone.
+- [x] IndexNow (Bing and others) tells search engines about changed pages from `pages.yml`. It sends only public page addresses. A failure must not stop publishing.
 
 **Not allowed:** hidden text, pages made only for search engines, bought or swapped links, posts in the owner's name, claims that were not measured. Nobody can promise a position in Google.
 
-- [ ] Look up Google's current documentation for Search Console and structured data before following a rule; blog posts on this are often outdated.
+- [x] Look up Google's current documentation for Search Console and structured data before following a rule; blog posts on this are often outdated.
 
 ## N7: Finish
 
-- [ ] Log, boxes and open points in PLAN.md. CI is green.
+- [x] Log, boxes and open points in PLAN.md. CI is green.
 - [ ] Summary for the owner in plain language: offered boards, left-out boards, what ran on hardware and what did not, published links, what to do next.
 
 ## For the owner, afterwards

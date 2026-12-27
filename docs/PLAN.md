@@ -387,7 +387,7 @@ The plan is made to be carried out **in one run without questions**. If the run 
 
 **v0.1.0** follows when this list is done and the router has run for 7 days without a crash. Only the owner publishes it.
 
-**Next run:** more boards, beta 3 and being found by search engines, planned in [PLAN-boards.md](PLAN-boards.md).
+**Done since:** more boards, beta 3 and the web pages for search engines ([PLAN-boards.md](PLAN-boards.md), which ends with its own list for the owner).
 
 ### 10.4 Later
 
@@ -434,6 +434,12 @@ Tools read them directly. Their content is never printed, logged or committed.
 
 Newest entry first: date, milestone, what was decided or measured, and why.
 
+- **2026-12-27, more boards, beta 3 and search engines ([PLAN-boards.md](PLAN-boards.md)):**
+  - **Boards:** 19 named boards and "other board", from one list (`shared/boards.yaml`). Pins come from the makers' schematics or two independent sources; all 49 source links answered. Elegoo's source repository could not be confirmed as Elegoo's on their own site. For the "SuperMini", USB and flash size rest on one source (the Arduino variant), and its light is not used. Left out: Soldered NULA Mini (USB through a serial chip) and boards not checked yet.
+  - **Not as planned:** the list has no button field, because BOOT is on GPIO 9 on every board checked. A factory reset now keeps the board choice, so that a XIAO updated over the network does not turn into "other board". The XIAO must be chosen by name, because without it the antenna switch stays off.
+  - **Checked on the PC and in CI:** board selection rules and board files (PC tests), API and web interface against the mock, installer with a simulated board, firmware build (1,642,496 bytes signed, the colour light driver adds 8.3 KB). **Not run on any board:** there was no spare one, and the owner's router was left alone.
+  - **Release `v0.1.0-beta.3`** (pre-release). Checked afterwards: checksums, signature against the owner's key, version, all 20 manifests and board files and the update list as served.
+  - **Being found:** manual, boards, troubleshooting and a new FAQ are pages of the web site, with sitemap and preview picture; repository homepage, description and 20 topics set. IndexNow answered 202 (received, key check pending). No structured data was added: Google needs ratings for software results, no longer shows FAQ results and does not support site names in a subfolder. Whether any search engine lists the pages is not known yet.
 - **2026-12-27, 7-day run started (about 13:58):** The owner updated the router from beta 1 to beta 2 on its Updates page, added the integration through the Marketplace on Home Assistant 2026.12.3, and moved the router to its own power supply. All 30 entities report, no errors in the Home Assistant log, Wi-Fi signal -53 dBm, one battery-powered Matter device connected. Home Assistant's history now replaces `tools/long_test.py`. Evaluate from 2027-01-03: restarts, memory, Wi-Fi reconnects, lost messages.
 - **2026-12-27, Marketplace:** The owner wants the integration added through the Marketplace (built into Home Assistant 2026.11, formerly HACS), and it stays optional beside MQTT. The repository already qualified; categories, connectivity, a dark icon and instructions were added. Read in Home Assistant 2026.12.3: without a normal release the Marketplace installs from `main` and offers every commit as an update, unless "Include pre-releases" is chosen. Adding it on a real Home Assistant is left to the owner.
 - **2026-12-27, `v0.1.0-beta.2`:** A new version that cannot connect to Wi-Fi is now undone after 10 minutes, and the health rating averages the Wi-Fi signal. On the board, tried as updates over USB (`tools/board_test.py trial`): a build without Wi-Fi was rejected by its self-test and the router was back on the old version after 616 s; a beta 2 build was accepted, with Thread and the border router running. The published file has the right checksum and signature; installing it over the network from beta 1 is left to the owner. The steadier health rating is shown by the PC test only.
