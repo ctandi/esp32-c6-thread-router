@@ -400,11 +400,12 @@ Version 1.0 needs 30 days of stable operation on at least three installations.
 
 ## 11. Hardware
 
-| Board | Flash | Status |
-|---|---|---|
-| Seeed Studio XIAO ESP32-C6 | 4 MB | development board |
-| Espressif ESP32-C6-DevKitC-1 | 8 MB | planned, needs a tester |
-| Other ESP32-C6 boards, 4 MB or more | | should work, untested |
+All boards are listed in `shared/boards.yaml`, from which the firmware table, the installer's list and [boards.md](boards.md) are made (see [PLAN-boards.md](PLAN-boards.md)).
+
+| Board | Status |
+|---|---|
+| Seeed Studio XIAO ESP32-C6 | development board, tested |
+| All others in boards.md | experimental: pins from the makers' documents, not run on the board |
 
 "Supported" means someone tested that release on that board.
 
