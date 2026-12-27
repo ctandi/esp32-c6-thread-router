@@ -5,6 +5,9 @@
 fetch('versions.json').then((response) => response.json()).then((versions) => {
   const button = document.getElementById('button');
   const beta = document.getElementById('beta');
+  // Otherwise the dialog treats a board that already runs this firmware as an update: it then hides
+  // the question about erasing, and for the same version even the install entry.
+  button.overrides = { checkSameFirmware: () => false };
   const show = () => {
     const channel = !versions.stable || beta.checked ? 'beta' : 'stable';
     button.setAttribute('manifest', 'flash/' + channel + '/manifest.json');

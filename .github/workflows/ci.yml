@@ -30,6 +30,11 @@ jobs:
         run: tools/api_test.py
       - name: Web interface in a browser
         run: playwright install --with-deps chromium && tools/web_test.py
+      - name: Web installer with a simulated board
+        run: |
+          npm pack esp-web-tools@10.5.2 --silent --pack-destination "$RUNNER_TEMP"
+          tar xzf "$RUNNER_TEMP/esp-web-tools-10.5.2.tgz" -C "$RUNNER_TEMP"
+          tools/site_test.py --flasher "$RUNNER_TEMP/package/dist/web"
 
   firmware:
     name: Firmware build

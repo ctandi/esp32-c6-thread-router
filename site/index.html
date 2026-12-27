@@ -19,7 +19,7 @@
 <table>
 <tr><th>One radio</th><td>The ESP32-C6 has one radio for both Wi-Fi and Thread. While it uses Wi-Fi it cannot hear Thread, so some messages get lost. The router shows how often, but cannot prevent it. Espressif recommends two chips for border routers. Do not use this for locks, alarms or anything else that must never fail.</td></tr>
 <tr><th>Early version</th><td id="maturity">This is a test version. Expect faults.</td></tr>
-<tr><th>Erasing</th><td>A first installation erases everything on the board.</td></tr>
+<tr><th>Erasing</th><td>The installer asks whether to erase the board. Erasing removes everything on it, including the Thread network. Thread devices then have to be paired again.</td></tr>
 <tr><th>Made with AI</th><td>Claude, an AI model by Anthropic, wrote most of the code and text. No independent security audit has taken place.</td></tr>
 </table>
 </section>
@@ -39,8 +39,9 @@
 <ol>
 <li>Plug the board into your computer.</li>
 <li>Press the button below and choose the port that appears. It is often called "USB JTAG/serial debug unit".</li>
-<li>Choose <b>Install</b>. On a new board, say yes to erasing.</li>
-<li>When asked, enter your Wi-Fi name and password.</li>
+<li>Choose <b>Install ESP Thread Router</b>.</li>
+<li>Tick <b>Erase device</b> on a new board, or to start from scratch, for example after losing the password. Leave it empty to update or repair a router and keep its settings.</li>
+<li>After erasing, enter your Wi-Fi name and password.</li>
 <li>Open the address shown at the end.</li>
 <li>Set an admin password straight away. The page allows this only for the first 30 minutes after the start.</li>
 <li>Create a new Thread network, or join the one you already have.</li>
