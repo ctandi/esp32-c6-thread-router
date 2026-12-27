@@ -387,6 +387,8 @@ The plan is made to be carried out **in one run without questions**. If the run 
 
 **v0.1.0** follows when this list is done and the router has run for 7 days without a crash. Only the owner publishes it.
 
+**Next run:** more boards, beta 3 and being found by search engines, planned in [PLAN-boards.md](PLAN-boards.md).
+
 ### 10.4 Later
 
 1. **Ethernet** with a W5500 module, the real answer to the shared radio.
