@@ -162,7 +162,7 @@ def test_owner(url, password):
     check(status == 200 and after["mqtt_user"] == "tester" and after["mqtt_password_set"], "settings are saved")
     check("mqtt_password" not in after and "wifi_password" not in after, "passwords are never sent back")
     for bad in ({"radio_mode": "turbo"}, {"cca_threshold": 0}, {"mqtt_url": "mqtt://a:b@host"}, {"name": ""},
-                {"update_check": "yes"}):
+                {"update_check": "yes"}, {"board": "no_such_board"}, {"board": 1}):
         status = owner.api("POST", "settings", bad)[0]
         check(status == 400, f"setting {bad} gave {status}, expected 400")
     owner.api("POST", "settings", {"mqtt_user": before["mqtt_user"], "mqtt_password": ""})

@@ -82,6 +82,13 @@ def login_and_actions(browser):
     expect(page.get_by_role("heading", name="Shared radio")).to_be_visible()
 
     page.goto(url_of(server) + "#/settings")
+    # Only some boards have an antenna switch.
+    antenna = page.get_by_label("Use the external antenna")
+    expect(antenna).to_be_visible()
+    page.select_option("#board", "waveshare_c6_zero")
+    expect(antenna).to_be_hidden()
+    page.select_option("#board", "xiao_esp32c6")
+    expect(antenna).to_be_visible()
     page.get_by_label("Name of this router").fill("Hallway")
     page.get_by_role("button", name="Save").first.click()
     expect(page.get_by_role("status")).to_contain_text("Saved")
