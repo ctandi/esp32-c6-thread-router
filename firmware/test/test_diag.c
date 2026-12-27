@@ -56,7 +56,7 @@ static void test_health(void)
 {
     const char *reason;
     health_input_t in = {.thread_on = true, .thread_joined = true, .has_network = true, .wifi_connected = true,
-                         .rssi = -60, .free_memory = 100000, .rates = {.attempts = 1000}};
+                         .free_memory = 100000, .rates = {.attempts = 1000}};
     CHECK(diag_health(&in, &reason) == HEALTH_GOOD);
     in.rates.lost = 300;
     CHECK(diag_health(&in, &reason) == HEALTH_FAIR);
@@ -65,11 +65,38 @@ static void test_health(void)
     in.rates.attempts = 5;  // too little traffic to judge
     CHECK(diag_health(&in, &reason) == HEALTH_GOOD);
     CHECK(strstr(reason, "Little") != NULL);
-    in.rssi = -80;
+    in.wifi_weak = true;
     CHECK(diag_health(&in, &reason) == HEALTH_FAIR);
     in.wifi_connected = false;
     CHECK(diag_health(&in, &reason) == HEALTH_POOR);
     CHECK_STR(diag_health_name(HEALTH_FAIR), "Fair");
+}
+
+static void test_signal(void)
+{
+    diag_signal_t s = {0};
+    CHECK(!diag_signal_weak(&s, true, -60));
+    // Readings that jump around the limit must not flip the result back and forth.
+    int changes = 0;
+    bool weak = false;
+    for (int i = 0; i < 600; i++) {
+        bool now = diag_signal_weak(&s, true, i % 2 ? -70 : -81);
+        changes += now != weak;
+        weak = now;
+    }
+    CHECK(changes == 1 && weak);
+    // A little better is not enough, clearly better is.
+    for (int i = 0; i < 100; i++) {
+        weak = diag_signal_weak(&s, true, -74);
+    }
+    CHECK(weak);
+    for (int i = 0; i < 100; i++) {
+        weak = diag_signal_weak(&s, true, -65);
+    }
+    CHECK(!weak);
+    // After a lost connection the average starts again.
+    CHECK(!diag_signal_weak(&s, false, 0));
+    CHECK(diag_signal_weak(&s, true, -90));
 }
 
 int main(void)
@@ -77,5 +104,6 @@ int main(void)
     test_rates();
     test_window_and_history();
     test_health();
+    test_signal();
     return TEST_DONE();
 }

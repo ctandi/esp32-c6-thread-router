@@ -48,6 +48,16 @@ typedef struct {
     bool started;
 } diag_history_t;
 
+// The signal counts as weak below the first limit and as fine again above the second.
+#define DIAG_RSSI_WEAK (-75)
+#define DIAG_RSSI_FINE (-72)
+
+typedef struct {
+    int32_t average;  // in 1/16 dBm
+    bool known;
+    bool weak;
+} diag_signal_t;
+
 typedef enum { HEALTH_GOOD, HEALTH_FAIR, HEALTH_POOR } health_level_t;
 
 typedef struct {
@@ -55,7 +65,7 @@ typedef struct {
     bool thread_joined;   // part of the network
     bool has_network;
     bool wifi_connected;
-    int rssi;
+    bool wifi_weak;
     diag_rates_t rates;
     uint32_t free_memory;
 } health_input_t;
@@ -67,5 +77,8 @@ void diag_window_rates(const diag_window_t *window, diag_rates_t *out);
 void diag_history_add(diag_history_t *history, const diag_sample_t *sample);
 // Oldest first. Returns how many hours are filled.
 size_t diag_history_get(const diag_history_t *history, diag_rates_t *out, size_t max);
+// Call once per sample period. One reading of the signal strength jumps by several dB, so this
+// looks at the average of about the last minute.
+bool diag_signal_weak(diag_signal_t *signal, bool connected, int rssi);
 health_level_t diag_health(const health_input_t *in, const char **reason);
 const char *diag_health_name(health_level_t level);

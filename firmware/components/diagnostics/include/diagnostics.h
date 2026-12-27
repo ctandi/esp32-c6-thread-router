@@ -23,6 +23,7 @@ typedef struct {
     int temperature_tenths;
     bool has_temperature;
     wifi_info_t wifi;
+    bool wifi_weak;  // averaged, see diag_signal_weak
     tbr_state_t thread;
     tbr_counters_t counters;
     uint32_t devices;

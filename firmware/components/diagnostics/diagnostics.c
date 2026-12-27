@@ -35,6 +35,8 @@ static void collect(void)
     tbr_get_counters(&s.counters);
     s.devices = tbr_count_hosts();
     net_wifi_get_info(&s.wifi);
+    static diag_signal_t signal;
+    s.wifi_weak = diag_signal_weak(&signal, s.wifi.connected, s.wifi.rssi);
     s.interrupted = radio_tuner_interrupted();
     tbr_release_stuck_scan();
     s.free_memory = esp_get_free_heap_size();
@@ -87,7 +89,7 @@ static void refresh(diag_snapshot_t *s)
         .thread_joined = s->thread.role >= TBR_ROLE_CHILD,
         .has_network = s->thread.has_dataset,
         .wifi_connected = s->wifi.connected,
-        .rssi = s->wifi.rssi,
+        .wifi_weak = s->wifi_weak,
         .rates = s->rates,
         .free_memory = s->free_memory,
     };

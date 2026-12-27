@@ -79,6 +79,22 @@ size_t diag_history_get(const diag_history_t *h, diag_rates_t *out, size_t max)
     return n;
 }
 
+bool diag_signal_weak(diag_signal_t *s, bool connected, int rssi)
+{
+    if (!connected) {
+        memset(s, 0, sizeof(*s));
+        return false;
+    }
+    s->average = s->known ? s->average + (rssi * 16 - s->average) / 6 : rssi * 16;
+    s->known = true;
+    if (s->average < DIAG_RSSI_WEAK * 16) {
+        s->weak = true;
+    } else if (s->average > DIAG_RSSI_FINE * 16) {
+        s->weak = false;
+    }
+    return s->weak;
+}
+
 health_level_t diag_health(const health_input_t *in, const char **reason)
 {
     bool enough = in->rates.attempts >= DIAG_MIN_ATTEMPTS;
@@ -114,7 +130,7 @@ health_level_t diag_health(const health_input_t *in, const char **reason)
         *reason = "The Thread channel is often busy. Another channel may be better.";
         return HEALTH_FAIR;
     }
-    if (in->rssi < -75) {
+    if (in->wifi_weak) {
         *reason = "The Wi-Fi signal is weak.";
         return HEALTH_FAIR;
     }
