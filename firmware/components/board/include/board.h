@@ -8,6 +8,9 @@
 
 typedef void (*board_button_cb_t)(button_action_t action);
 
-// board is a board_type_t from the settings (0 = XIAO ESP32-C6, 1 = other).
+// The board named in the board file the installer wrote, or -1.
+int board_file_read(void);
+
+// board is a number from shared/boards.yaml, see board_choose().
 void board_init(uint8_t board, bool external_antenna, board_button_cb_t on_button);
 void board_set_led(led_state_t state);

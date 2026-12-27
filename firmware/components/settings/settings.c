@@ -12,6 +12,8 @@
 
 static const char *TAG = "settings";
 static const char *NS = "router";
+static const char *KEY_BOARD = "board";
+static const char *KEY_BOARD_FILE = "board_file";
 
 static settings_t s_settings;
 static SemaphoreHandle_t s_lock;
@@ -54,7 +56,7 @@ static void set_defaults(settings_t *s)
 {
     memset(s, 0, sizeof(*s));
     strlcpy(s->name, "Thread Router", sizeof(s->name));
-    s->board = BOARD_XIAO_C6;
+    s->board = 1;  // unknown: no pins driven, until board_choose() decides
     s->radio_mode = RADIO_BALANCED;
     s->cca_threshold = -75;
     s->update_check = true;
@@ -151,6 +153,45 @@ esp_err_t settings_save(const settings_t *in)
     return err;
 }
 
+void settings_get_board(int *stored, int *applied)
+{
+    *stored = -1;
+    *applied = -1;
+    nvs_handle_t h;
+    if (nvs_open(NS, NVS_READONLY, &h) != ESP_OK) {
+        return;
+    }
+    uint8_t v;
+    if (nvs_get_u8(h, KEY_BOARD, &v) == ESP_OK) {
+        *stored = v;
+    }
+    if (nvs_get_u8(h, KEY_BOARD_FILE, &v) == ESP_OK) {
+        *applied = v;
+    }
+    nvs_close(h);
+}
+
+esp_err_t settings_set_board(uint8_t board, int applied)
+{
+    nvs_handle_t h;
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    esp_err_t err = nvs_open(NS, NVS_READWRITE, &h);
+    if (err == ESP_OK) {
+        err = nvs_set_u8(h, KEY_BOARD, board);
+        if (err == ESP_OK && applied >= 0) {
+            err = nvs_set_u8(h, KEY_BOARD_FILE, (uint8_t)applied);
+        }
+        if (err == ESP_OK) {
+            err = nvs_commit(h);
+        }
+        nvs_close(h);
+    }
+    // Use it now even if it could not be stored.
+    s_settings.board = board;
+    xSemaphoreGive(s_lock);
+    return err;
+}
+
 esp_err_t settings_get_blob(const char *key, void *buf, size_t *len)
 {
     nvs_handle_t h;
@@ -194,7 +235,15 @@ esp_err_t settings_erase_key(const char *key)
 
 esp_err_t settings_factory_reset(void)
 {
+    int board, applied;
+    settings_get_board(&board, &applied);
     // The whole partition also holds the Thread network and the Wi-Fi driver data.
     nvs_flash_deinit();
-    return nvs_flash_erase();
+    esp_err_t err = nvs_flash_erase();
+    if (err == ESP_OK && board >= 0 && nvs_flash_init() == ESP_OK) {
+        err = settings_set_board((uint8_t)board, applied);
+        // Closed again, so that nothing else is stored before the restart.
+        nvs_flash_deinit();
+    }
+    return err;
 }

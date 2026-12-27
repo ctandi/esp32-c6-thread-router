@@ -30,9 +30,10 @@ import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ENTITIES = yaml.safe_load((ROOT / "shared/entities.yaml").read_text(encoding="utf-8"))
+BOARD_IDS = tuple(b["id"] for b in yaml.safe_load((ROOT / "shared/boards.yaml").read_text(encoding="utf-8"))["boards"])
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml"}
-VERSION = "0.1.0-beta.2"
+VERSION = "0.1.0-beta.3"
 # An example dataset made of zeros and counting bytes, not a real network.
 SAMPLE_TLVS = (
     "0e080000000000010000"                  # active timestamp
@@ -229,7 +230,7 @@ def setting_ok(key, value):
     if key == "name":
         return isinstance(value, str) and 0 < len(value) <= 32
     if key == "board":
-        return value in ("xiao_esp32c6", "generic_esp32c6")
+        return value in BOARD_IDS
     if key == "radio_mode":
         return value in ("balanced", "prefer_thread", "auto")
     if key == "cca_threshold":

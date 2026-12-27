@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "board_logic.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_app_desc.h"
@@ -21,7 +22,6 @@
 #define UPLOAD_CHUNK 2048
 
 static const char *const RADIO_MODES[] = {"balanced", "prefer_thread", "auto"};
-static const char *const BOARDS[] = {"xiao_esp32c6", "generic_esp32c6"};
 
 // ---------- settings ----------
 
@@ -35,7 +35,7 @@ static esp_err_t get_settings(httpd_req_t *req)
     }
     size_t ca_len = 0;
     jw_str(&w, "name", s.name);
-    jw_str(&w, "board", BOARDS[s.board <= 1 ? s.board : 0]);
+    jw_str(&w, "board", board_info(s.board)->id);
     jw_bool(&w, "external_antenna", s.external_antenna);
     jw_str(&w, "radio_mode", RADIO_MODES[s.radio_mode <= 2 ? s.radio_mode : 0]);
     jw_bool(&w, "channel_auto", s.channel_auto);
@@ -97,6 +97,20 @@ static bool take_choice(const cJSON *json, const char *name, const char *const *
     return false;
 }
 
+static bool take_board(const cJSON *json, uint8_t *out)
+{
+    const cJSON *item = cJSON_GetObjectItemCaseSensitive(json, "board");
+    if (!item) {
+        return true;
+    }
+    int number = cJSON_IsString(item) ? board_number(item->valuestring) : -1;
+    if (number < 0) {
+        return false;
+    }
+    *out = (uint8_t)number;
+    return true;
+}
+
 static bool url_ok(const char *url, const char *a, const char *b)
 {
     // A login inside the address would end up in the settings page and logs.
@@ -114,7 +128,7 @@ static esp_err_t post_settings(httpd_req_t *req)
     before = s;
     const char *bad = NULL;
     if (!take_text(json, "name", s.name, sizeof(s.name)) || !s.name[0]) bad = "name";
-    if (!take_choice(json, "board", BOARDS, 2, &s.board)) bad = "board";
+    if (!take_board(json, &s.board)) bad = "board";
     if (!take_bool(json, "external_antenna", &s.external_antenna)) bad = "external_antenna";
     if (!take_choice(json, "radio_mode", RADIO_MODES, 3, &s.radio_mode)) bad = "radio_mode";
     if (!take_bool(json, "channel_auto", &s.channel_auto)) bad = "channel_auto";
@@ -491,7 +505,7 @@ static esp_err_t get_diagnostics(httpd_req_t *req)
     settings_get(&settings);
     jw_str(&w, "product", "esp-thread-router");
     jw_str(&w, "version", esp_app_get_description()->version);
-    jw_str(&w, "board", BOARDS[settings.board <= 1 ? settings.board : 0]);
+    jw_str(&w, "board", board_info(settings.board)->id);
     jw_bool(&w, "external_antenna", settings.external_antenna);
     jw_str(&w, "radio_mode", RADIO_MODES[settings.radio_mode <= 2 ? settings.radio_mode : 0]);
     jw_int(&w, "cca_threshold", settings.cca_threshold);

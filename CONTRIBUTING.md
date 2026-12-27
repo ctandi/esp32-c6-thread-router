@@ -17,7 +17,13 @@ Security problems do not belong in public issues. See [SECURITY.md](SECURITY.md)
 
 ## Test a board
 
-Tell us the exact model, the flash size, what worked and for how long it ran. A board is only listed as tested if someone really tested that release on it.
+Tell us the exact model, the flash size, what worked and for how long it ran, with the [board report form](https://github.com/ctandi/esp32-c6-thread-router/issues/new?template=board_report.yml). A board is only listed as tested if someone really tested that release on it.
+
+## Add a board
+
+All boards are listed in [shared/boards.yaml](shared/boards.yaml). Add yours at the end with the next free number, then run `tools/generate_boards.py`. It updates the firmware table, the web pages, the installer's list and the documentation.
+
+Link the maker's schematic or pin table under `sources`. Without that, or two independent sources that agree, leave the light out: a wrong pin can damage a board.
 
 ## Build it yourself
 
@@ -38,7 +44,7 @@ tools/mock_device.py --password test-password
 
 `tools/build.sh` without `--no-sign` also signs the firmware with your own key, which it creates on first use. A board with your build only accepts updates signed with your key.
 
-To write it to a board over USB, install [esptool](https://docs.espressif.com/projects/esptool/) and run `tools/flash.sh --erase`. This erases the board.
+To write it to a board over USB, install [esptool](https://docs.espressif.com/projects/esptool/) and run `tools/flash.sh --erase --board xiao_esp32c6`, with your board's ID from [shared/boards.yaml](shared/boards.yaml). This erases the board.
 
 ## Change code or documentation
 

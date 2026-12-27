@@ -3,7 +3,7 @@
 Turn one small ESP32-C6 board into a Thread border router for your smart home, with a clear web interface, real diagnostics and safe updates.
 
 > [!WARNING]
-> **Beta.** An early test version, tried on one board for hours, not weeks. Do not rely on it for anything that must not fail. What is tested and what is not is listed in the [release notes](docs/releases/0.1.0-beta.1.md).
+> **Beta.** An early test version, run on only one kind of board, for days rather than months. Do not rely on it for anything that must not fail. What is tested and what is not is listed in the notes of each [release](https://github.com/ctandi/esp32-c6-thread-router/releases).
 
 **[Install from your browser](https://ctandi.github.io/esp32-c6-thread-router/)** · [Manual](docs/manual.md) · [If something does not work](docs/troubleshooting.md)
 
@@ -49,9 +49,38 @@ This project cannot remove that limit. What it does:
 
 **Choose something else** for large networks or anything that must never fail, such as locks and alarms. A border router with a separate Thread radio or an Ethernet connection is the better choice. Ethernet support is planned.
 
-## Hardware
+## Which ESP32-C6 boards work?
 
-An ESP32-C6 board with at least 4 MB of flash memory. Development happens on the **Seeed Studio XIAO ESP32-C6**. Other boards will be listed once someone has tested them.
+Any ESP32-C6 board with at least 4 MB of memory and a USB socket should work. In the web installer you pick yours, so that the router uses the right pins for its status light.
+
+Only the **Seeed Studio XIAO ESP32-C6** has been tested. All others are **experimental**: their pins come from the makers' documents, and nobody has run the firmware on them yet. **Any feedback is very welcome**, also a short "it just works": [report your board](https://github.com/ctandi/esp32-c6-thread-router/issues/new?template=board_report.yml).
+
+<!-- boards:start -->
+| Board | Status | Status light |
+|---|---|---|
+| [Seeed Studio XIAO ESP32-C6](https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/) | Tested | one colour |
+| [Adafruit ESP32-C6 Feather](https://www.adafruit.com/product/5933) | Experimental | one colour |
+| [DFRobot Beetle ESP32-C6](https://wiki.dfrobot.com/dfr1117/) | Experimental | one colour |
+| [DFRobot FireBeetle 2 ESP32-C6](https://wiki.dfrobot.com/dfr1075/) | Experimental | one colour |
+| [Elegoo ESP32-C6](https://github.com/ELEGOO-STEM/ELEGOO-ESP32) | Experimental | colour LED, shown in white |
+| ESP32-C6 SuperMini | Experimental | not used |
+| [Espressif ESP32-C6-DevKitC-1](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c6/esp32-c6-devkitc-1/user_guide.html) | Experimental | colour LED, shown in white |
+| [Espressif ESP32-C6-DevKitM-1](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c6/esp32-c6-devkitm-1/user_guide.html) | Experimental | colour LED, shown in white |
+| [M5Stack NanoC6](https://docs.m5stack.com/en/core/M5NanoC6) | Experimental | one colour |
+| [Olimex ESP32-C6-EVB](https://www.olimex.com/Products/IoT/ESP32-C6/ESP32-C6-EVB/open-source-hardware) | Experimental | one colour |
+| [PCBCupid GLYPH C6](https://learn.pcbcupid.com/boards/glyph-c6/overview) | Experimental | one colour |
+| [SparkFun Qwiic Pocket ESP32-C6](https://www.sparkfun.com/sparkfun-qwiic-pocket-development-board-esp32-c6.html) | Experimental | one colour |
+| [SparkFun Thing Plus ESP32-C6](https://www.sparkfun.com/sparkfun-thing-plus-esp32-c6.html) | Experimental | colour LED, shown in white |
+| [ThingPulse ePulse Feather C6](https://thingpulse.com/product/epulse-feather-low-power-esp32-c6/) | Experimental | not used |
+| [Unexpected Maker TinyC6 and TinyC6[D]](https://unexpectedmaker.com/shop/tinyc6d) | Experimental | colour LED, shown in white |
+| [Waveshare ESP32-C6-DEV-KIT-N8 or N16](https://docs.waveshare.com/ESP32-C6-DEV-KIT-N8) | Experimental | colour LED, shown in white |
+| [Waveshare ESP32-C6-LCD-1.47](https://docs.waveshare.com/ESP32-C6-LCD-1.47) | Experimental | colour LED, shown in white |
+| [Waveshare ESP32-C6-Zero](https://docs.waveshare.com/ESP32-C6-Zero) | Experimental | colour LED, shown in white |
+| [WeAct Studio ESP32-C6 Mini](https://github.com/WeActStudio/WeActStudio.ESP32C6-MINI) | Experimental | colour LED, shown in white |
+| Other ESP32-C6 board | Experimental | not used |
+<!-- boards:end -->
+
+Sources for each board, and the boards left out: [docs/boards.md](docs/boards.md).
 
 ## Made with AI
 

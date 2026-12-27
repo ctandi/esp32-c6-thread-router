@@ -157,7 +157,7 @@ paths:
     post:
       summary: "Change some settings"
       security: [{session: []}]
-      requestBody: {description: "JSON members: any of the settings, mqtt_password, mqtt_ca", content: {application/json: {}}}
+      requestBody: {description: "JSON members: any of the settings, mqtt_password, mqtt_ca. board takes an id from shared/boards.yaml; other values are refused", content: {application/json: {}}}
       responses: {"200": {description: Done}, "401": {description: Login needed}}
   /router/v1/tokens:
     get:

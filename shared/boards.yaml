@@ -1,0 +1,243 @@
+# SPDX-License-Identifier: MPL-2.0
+# The one list of boards. tools/generate_boards.py creates the firmware table, the choices in
+# the web interface and the installer, docs/boards.md, the board report form and the table in
+# the README from it. Run it after every change here.
+#
+# Rules:
+# - "number" is stored on routers. Never change or reuse one; add new boards at the end.
+# - A pin is only listed if the maker's schematic or pin table shows it, or two independent
+#   sources agree. A wrong pin can damage a board. Without that, leave the light out.
+# - "status: tested" needs a real test of the current firmware on that board.
+
+boards:
+  - id: xiao_esp32c6
+    number: 0
+    name: Seeed Studio XIAO ESP32-C6
+    status: tested
+    flash_mb: 4
+    page: https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/
+    light: {pin: 15, kind: plain, lit_level: 0}
+    antenna: {enable_pin: 3, enable_level: 0, select_pin: 14, external_level: 1}
+    sources:
+      - https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/
+      - https://files.seeedstudio.com/wiki/SeeedStudio-XIAO-ESP32C6/XIAO_ESP32_C6_v1.0_SCH_260114.pdf
+
+  - id: generic_esp32c6
+    number: 1
+    name: Other ESP32-C6 board
+    installer_name: Other or unknown board (no light)
+    status: experimental
+    flash_mb: 4
+    note: >-
+      No pins are used, so there is no status light. A XIAO must be chosen by name: otherwise its
+      antenna does not work properly.
+
+  - id: espressif_devkitc_1
+    number: 2
+    name: "Espressif ESP32-C6-DevKitC-1"
+    status: experimental
+    flash_mb: 8
+    page: https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c6/esp32-c6-devkitc-1/user_guide.html
+    light: {pin: 8, kind: rgb}
+    note: "Use the USB socket labelled \"USB\", not the one labelled \"UART\"."
+    sources:
+      - https://dl.espressif.com/dl/schematics/esp32-c6-devkitc-1-schematics_v1.4.pdf
+      - https://github.com/zephyrproject-rtos/zephyr/blob/main/boards/espressif/esp32c6_devkitc/esp32c6_devkitc_hpcore.dts
+
+  - id: espressif_devkitm_1
+    number: 3
+    name: "Espressif ESP32-C6-DevKitM-1"
+    status: experimental
+    flash_mb: 4
+    page: https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c6/esp32-c6-devkitm-1/user_guide.html
+    light: {pin: 8, kind: rgb}
+    note: "Use the USB socket labelled \"USB\", not the one labelled \"UART\"."
+    sources:
+      - https://dl.espressif.com/dl/schematics/esp32-c6-devkitm-1-schematics.pdf
+
+  - id: waveshare_c6_zero
+    number: 4
+    name: "Waveshare ESP32-C6-Zero"
+    status: experimental
+    flash_mb: 4
+    page: https://docs.waveshare.com/ESP32-C6-Zero
+    light: {pin: 8, kind: rgb}
+    sources:
+      - https://files.waveshare.com/wiki/ESP32-C6-Zero/ESP32-C6-Zero.pdf
+      - https://github.com/espressif/arduino-esp32/blob/master/variants/waveshare_esp32_c6_zero/pins_arduino.h
+
+  - id: waveshare_c6_devkit
+    number: 5
+    name: "Waveshare ESP32-C6-DEV-KIT-N8 or N16"
+    status: experimental
+    flash_mb: 8
+    page: https://docs.waveshare.com/ESP32-C6-DEV-KIT-N8
+    light: {pin: 8, kind: rgb}
+    note: "This board shows up as two serial ports. Choose \"USB JTAG/serial debug unit\"."
+    sources:
+      - https://files.waveshare.com/wiki/ESP32-C6-DEV-KIT-N8/ESP32-C6-DEV-KIT-N8-Schematic.pdf
+
+  - id: waveshare_c6_lcd_147
+    number: 6
+    name: "Waveshare ESP32-C6-LCD-1.47"
+    status: experimental
+    flash_mb: 4
+    page: https://docs.waveshare.com/ESP32-C6-LCD-1.47
+    light: {pin: 8, kind: rgb}
+    note: "The screen is not used."
+    sources:
+      - https://files.waveshare.com/wiki/ESP32-C6-LCD-1.47/ESP32-C6-LCD-1.47_schemetics.pdf
+      - https://github.com/zephyrproject-rtos/zephyr/blob/main/boards/waveshare/esp32c6_lcd_1_47/esp32c6_lcd_1_47_hpcore.dts
+
+  - id: m5stack_nanoc6
+    number: 7
+    name: "M5Stack NanoC6"
+    status: experimental
+    flash_mb: 4
+    page: https://docs.m5stack.com/en/core/M5NanoC6
+    light: {pin: 7, kind: plain, lit_level: 1}
+    sources:
+      - https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/505/Sch_M5NanoC6_v0.0.1.pdf
+      - https://github.com/zephyrproject-rtos/zephyr/blob/main/boards/m5stack/m5stack_nanoc6/m5stack_nanoc6_hpcore.dts
+
+  - id: dfrobot_beetle_c6
+    number: 8
+    name: "DFRobot Beetle ESP32-C6"
+    status: experimental
+    flash_mb: 4
+    page: https://wiki.dfrobot.com/dfr1117/
+    light: {pin: 15, kind: plain, lit_level: 1}
+    sources:
+      - https://dfimg.dfrobot.com/wiki/19405/DFR1117_beetle-esp32-c6_schematics_V1.1.zip
+      - https://github.com/espressif/arduino-esp32/blob/master/variants/dfrobot_beetle_esp32c6/pins_arduino.h
+
+  - id: dfrobot_firebeetle2_c6
+    number: 9
+    name: "DFRobot FireBeetle 2 ESP32-C6"
+    status: experimental
+    flash_mb: 4
+    page: https://wiki.dfrobot.com/dfr1075/
+    light: {pin: 15, kind: plain, lit_level: 1}
+    sources:
+      - https://dfimg.dfrobot.com/wiki/20576/DFR1075_firebeetle-esp32-c6-microcontroller_schematics_v1.zip
+      - https://github.com/espressif/arduino-esp32/blob/master/variants/dfrobot_firebeetle2_esp32c6/pins_arduino.h
+
+  - id: adafruit_feather_c6
+    number: 10
+    name: "Adafruit ESP32-C6 Feather"
+    status: experimental
+    flash_mb: 4
+    page: https://www.adafruit.com/product/5933
+    light: {pin: 15, kind: plain, lit_level: 1}
+    note: "The red light is used, not the colour one."
+    sources:
+      - https://github.com/adafruit/Adafruit-ESP32-C6-Feather-PCB
+      - https://github.com/zephyrproject-rtos/zephyr/blob/main/boards/adafruit/feather_esp32c6/adafruit_feather_esp32c6_hpcore.dts
+
+  - id: sparkfun_thing_plus_c6
+    number: 11
+    name: "SparkFun Thing Plus ESP32-C6"
+    status: experimental
+    flash_mb: 16
+    page: https://www.sparkfun.com/sparkfun-thing-plus-esp32-c6.html
+    light: {pin: 23, kind: rgb}
+    sources:
+      - https://github.com/sparkfun/SparkFun_Thing_Plus_ESP32_C6/blob/main/Hardware/Thing_Plus_ESP32_C6.sch
+      - https://github.com/espressif/arduino-esp32/blob/master/variants/sparkfun_esp32c6_thing_plus/pins_arduino.h
+
+  - id: sparkfun_qwiic_pocket_c6
+    number: 12
+    name: "SparkFun Qwiic Pocket ESP32-C6"
+    status: experimental
+    flash_mb: 4
+    page: https://www.sparkfun.com/sparkfun-qwiic-pocket-development-board-esp32-c6.html
+    light: {pin: 23, kind: plain, lit_level: 1}
+    sources:
+      - https://github.com/sparkfun/SparkFun_Qwiic_Pocket_Dev_Board_ESP32_C6/blob/main/Hardware/Qwiic_Pocket_Dev_ESP32_C6.sch
+      - https://github.com/espressif/arduino-esp32/blob/master/variants/sparkfun_esp32c6_qwiic_pocket/pins_arduino.h
+
+  - id: um_tinyc6
+    number: 13
+    name: "Unexpected Maker TinyC6 and TinyC6[D]"
+    status: experimental
+    flash_mb: 8
+    page: https://unexpectedmaker.com/shop/tinyc6d
+    light: {pin: 23, kind: rgb, power: {pin: 22, level: 1}}
+    sources:
+      - https://github.com/UnexpectedMaker/esp32c6/blob/main/TinyC6/TinyC6_Schematic_P1.pdf
+      - https://github.com/UnexpectedMaker/um-series-d/blob/main/schematics/schematic-tinyc6-p1.pdf
+
+  - id: weact_c6_mini
+    number: 14
+    name: "WeAct Studio ESP32-C6 Mini"
+    status: experimental
+    flash_mb: 4
+    page: https://github.com/WeActStudio/WeActStudio.ESP32C6-MINI
+    light: {pin: 8, kind: rgb}
+    sources:
+      - https://github.com/WeActStudio/WeActStudio.ESP32C6-MINI
+      - https://github.com/zephyrproject-rtos/zephyr/blob/main/boards/weact/esp32c6_mini/weact_esp32c6_mini_hpcore.dts
+
+  - id: olimex_c6_evb
+    number: 15
+    name: "Olimex ESP32-C6-EVB"
+    status: experimental
+    flash_mb: 4
+    page: https://www.olimex.com/Products/IoT/ESP32-C6/ESP32-C6-EVB/open-source-hardware
+    light: {pin: 8, kind: plain, lit_level: 0}
+    note: "The relays are not used."
+    sources:
+      - https://github.com/OLIMEX/ESP32-C6-EVB/blob/main/HARDWARE/Hardware-revision-A/ESP32-C6-EVB_Rev_A.pdf
+      - https://github.com/espressif/arduino-esp32/blob/master/variants/esp32c6-evb/pins_arduino.h
+
+  - id: pcbcupid_glyph_c6
+    number: 16
+    name: "PCBCupid GLYPH C6"
+    status: experimental
+    flash_mb: 4
+    page: https://learn.pcbcupid.com/boards/glyph-c6/overview
+    light: {pin: 14, kind: plain, lit_level: 1}
+    sources:
+      - https://files.pcbcupid.com/Documentation/Boards/glyph_c6/Glyph-C6-Schematic.pdf
+
+  - id: elegoo_c6
+    number: 17
+    name: "Elegoo ESP32-C6"
+    status: experimental
+    flash_mb: 4
+    page: https://github.com/ELEGOO-STEM/ELEGOO-ESP32
+    light: {pin: 8, kind: rgb}
+    sources:
+      - https://github.com/ELEGOO-STEM/ELEGOO-ESP32/blob/main/doc/ESP32C6.pdf
+      - https://github.com/espressif/arduino-esp32/blob/master/variants/elegoo_esp32c6/pins_arduino.h
+
+  - id: thingpulse_epulse_c6
+    number: 18
+    name: "ThingPulse ePulse Feather C6"
+    status: experimental
+    flash_mb: 4
+    page: https://thingpulse.com/product/epulse-feather-low-power-esp32-c6/
+    note: "This board has no status light."
+    sources:
+      - https://github.com/ThingPulse/thingpulse-devices/blob/master/epulse-feather-c6/Schematic-ePulse-Feather-C6.pdf
+
+  - id: supermini_c6
+    number: 19
+    name: "ESP32-C6 SuperMini"
+    status: experimental
+    flash_mb: 4
+    note: "Several makers sell boards under this name and they differ, so the light is not used."
+    sources:
+      - https://github.com/espressif/arduino-esp32/blob/master/variants/makergo_c6_supermini/pins_arduino.h
+
+left_out:
+  - name: "Soldered NULA Mini ESP32-C6"
+    reason: "Its USB socket goes through a separate serial chip, which the Wi-Fi setup over USB does not use."
+  - name: "LilyGO T7-C6"
+    reason: "Not checked yet."
+  - name: "Waveshare ESP32-C6-Pico"
+    reason: "Not checked yet."
+  - name: "WeAct Studio ESP32-C6-A"
+    reason: "Not checked yet."
+  - name: "Canipulator, Cezerio boards, IoXESP32C6, PandaByte XC6"
+    reason: "Not checked yet."

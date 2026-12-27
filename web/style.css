@@ -70,6 +70,7 @@ textarea { min-height: 80px; font-family: ui-monospace, monospace; font-size: 13
 label { display: block; margin-top: 12px; }
 label input:not([type=checkbox]), label select, label textarea { display: block; margin-top: 4px; }
 label.check { display: flex; align-items: baseline; }
+label.check[hidden] { display: none; }
 label span.hint, .hint { display: block; font-size: 13px; color: var(--muted); }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .message { margin-top: 10px; font-weight: 600; }

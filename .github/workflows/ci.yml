@@ -24,6 +24,8 @@ jobs:
         run: pip install playwright==1.66.1 pyyaml==6.0.5
       - name: Shared value list is up to date
         run: tools/generate_entities.py --check
+      - name: Board list is up to date
+        run: tools/generate_boards.py --check
       - name: Web interface size
         run: tools/pack_web.py --size
       - name: Local API against the mock device

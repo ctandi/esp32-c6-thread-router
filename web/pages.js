@@ -416,8 +416,13 @@ PAGES.settings = async (main, again) => {
   const section = (title, ...children) => h('section', {}, h('h2', {}, title), children);
 
   const name = field('name', t.name, { maxlength: 32, value: s.name });
-  const board = field('board', t.board, { options: Object.entries(t.boards), value: s.board });
+  const boards = BOARDS.map((b) => [b.id, b.experimental ? `${b.name} (${t.boardExperimental})` : b.name]);
+  const board = field('board', t.board, { options: boards, value: s.board }, t.boardHint);
   const antenna = check(t.antenna, s.external_antenna);
+  // Only some boards can switch to an external antenna.
+  const showAntenna = () => { antenna.el.hidden = !BOARDS.find((b) => b.id === board.input.value)?.antenna; };
+  board.input.addEventListener('change', showAntenna);
+  showAntenna();
   const extra = field('extra', t.extraHost, { value: s.extra_host }, t.extraHostHint);
   const mode = field('mode', t.radio, { options: Object.entries(t.radioModes), value: s.radio_mode }, t.radioHint);
   const channelAuto = check(t.channelAuto, s.channel_auto);

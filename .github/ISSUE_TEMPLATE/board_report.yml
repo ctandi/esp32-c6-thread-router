@@ -1,22 +1,80 @@
-name: I tested a board
-description: Report which board you used and how it went
+# Generated from shared/boards.yaml by tools/generate_boards.py. Do not edit.
+name: Board report
+description: Tell us whether the firmware works on your board
 labels: [board report]
 body:
-  - type: input
+  - type: markdown
+    attributes:
+      value: "Every report helps, also a short \"it just works\". Please do not post passwords, network names or keys."
+  - type: dropdown
     id: board
     attributes:
-      label: Exact board name and flash size
+      label: Board
+      options:
+        - "Seeed Studio XIAO ESP32-C6"
+        - "Adafruit ESP32-C6 Feather"
+        - "DFRobot Beetle ESP32-C6"
+        - "DFRobot FireBeetle 2 ESP32-C6"
+        - "Elegoo ESP32-C6"
+        - "ESP32-C6 SuperMini"
+        - "Espressif ESP32-C6-DevKitC-1"
+        - "Espressif ESP32-C6-DevKitM-1"
+        - "M5Stack NanoC6"
+        - "Olimex ESP32-C6-EVB"
+        - "PCBCupid GLYPH C6"
+        - "SparkFun Qwiic Pocket ESP32-C6"
+        - "SparkFun Thing Plus ESP32-C6"
+        - "ThingPulse ePulse Feather C6"
+        - "Unexpected Maker TinyC6 and TinyC6[D]"
+        - "Waveshare ESP32-C6-DEV-KIT-N8 or N16"
+        - "Waveshare ESP32-C6-LCD-1.47"
+        - "Waveshare ESP32-C6-Zero"
+        - "WeAct Studio ESP32-C6 Mini"
+        - "Another board (please name it below)"
     validations:
       required: true
+  - type: input
+    id: other
+    attributes:
+      label: Name and shop page, for another board
   - type: input
     id: version
     attributes:
       label: Firmware version
+      placeholder: shown on the Overview page
     validations:
       required: true
-  - type: textarea
+  - type: dropdown
     id: result
     attributes:
-      label: What worked, what did not, and for how long did it run?
+      label: Result
+      options:
+        - Everything works
+        - Works with problems
+        - Does not work
     validations:
       required: true
+  - type: input
+    id: light
+    attributes:
+      label: Status light
+      description: "Does it blink? In which colour?"
+  - type: input
+    id: button
+    attributes:
+      label: BOOT button
+      description: "Holding it for 5 seconds opens the setup hotspot."
+  - type: input
+    id: signal
+    attributes:
+      label: Wi-Fi signal
+      description: "From the Diagnostics page, for example -62 dBm"
+  - type: input
+    id: time
+    attributes:
+      label: Running for
+      description: "for example 3 days"
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else

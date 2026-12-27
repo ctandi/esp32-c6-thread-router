@@ -122,6 +122,18 @@ static led_state_t led_now(bool br_started)
     return br_started && net_wifi_is_connected() ? LED_RUNNING : LED_CONNECTING;
 }
 
+// Which board this is decides which pins may be driven.
+static void select_board(settings_t *settings)
+{
+    board_inputs_t in = {.file = board_file_read(), .wifi_stored = settings->wifi_ssid[0] != 0};
+    settings_get_board(&in.stored, &in.applied);
+    board_choice_t choice = board_choose(in);
+    if (settings_set_board((uint8_t)choice.board, choice.applied) != ESP_OK) {
+        ESP_LOGW(TAG, "The board could not be stored");
+    }
+    settings_get(settings);
+}
+
 void app_main(void)
 {
     // These would write the Wi-Fi name and nearby addresses to the USB log,
@@ -138,6 +150,7 @@ void app_main(void)
     ESP_ERROR_CHECK(settings_init());
     static settings_t settings;
     settings_get(&settings);
+    select_board(&settings);
     board_init(settings.board, settings.external_antenna, on_button);
 
     bool setup = settings.force_setup || settings.wifi_ssid[0] == 0;

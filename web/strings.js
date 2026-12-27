@@ -155,8 +155,9 @@ const T = {
   settings: {
     title: 'Settings', save: 'Save', saved: 'Saved.', restartNeeded: 'Saved. Restart the router to apply this.',
     general: 'Router', name: 'Name of this router', board: 'Board',
-    boards: { xiao_esp32c6: 'Seeed Studio XIAO ESP32-C6', generic_esp32c6: 'Other ESP32-C6 board' },
-    antenna: 'Use the external antenna (only if one is connected)',
+    boardHint: 'Sets which pins are used for the status light. The web installer has already chosen it.',
+    boardExperimental: 'experimental',
+      antenna: 'Use the external antenna (only if one is connected)',
     extraHost: 'Additional address name', extraHostHint: 'Only needed if you reach the router under your own name, for example router.example.lan.',
     radio: 'Radio',
     radioModes: { balanced: 'Balanced (recommended)',
