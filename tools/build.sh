@@ -3,6 +3,7 @@
 # Builds the firmware in Espressif's official Docker image and signs it.
 # Usage: tools/build.sh [--no-sign]
 # Test builds go into another folder with BUILD_DIR=build-test and extra IDF_EXTRA_ARGS.
+# Without them, the radio firmware of USB mode is built as well (tools/build_radio.sh).
 set -euo pipefail
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
@@ -17,6 +18,9 @@ run() {
 }
 
 run "$image" idf.py -B "$out" ${IDF_EXTRA_ARGS:-} build
+if [[ "$out" == "build" && -z "${IDF_EXTRA_ARGS:-}" ]]; then
+  "$repo/tools/build_radio.sh"
+fi
 
 if [[ "${1:-}" == "--no-sign" ]]; then
   exit 0

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 #include "settings.h"
+#include "board_logic.h"
 
 #include <string.h>
 #include "freertos/FreeRTOS.h"
@@ -11,9 +12,9 @@
 #include "nvs.h"
 
 static const char *TAG = "settings";
-static const char *NS = "router";
-static const char *KEY_BOARD = "board";
-static const char *KEY_BOARD_FILE = "board_file";
+static const char *NS = SETTINGS_NAMESPACE;
+static const char *KEY_BOARD = SETTINGS_KEY_BOARD;
+static const char *KEY_BOARD_FILE = SETTINGS_KEY_BOARD_FILE;
 
 static settings_t s_settings;
 static SemaphoreHandle_t s_lock;
@@ -30,10 +31,10 @@ typedef struct {
 
 static const field_t FIELDS[] = {
     F("name", T_STR, name),
-    F("wifi_ssid", T_STR, wifi_ssid),
+    F(SETTINGS_KEY_WIFI_NAME, T_STR, wifi_ssid),
     F("wifi_pass", T_STR, wifi_pass),
-    F("board", T_U8, board),
-    F("ext_ant", T_BOOL, external_antenna),
+    F(SETTINGS_KEY_BOARD, T_U8, board),
+    F(SETTINGS_KEY_ANTENNA, T_BOOL, external_antenna),
     F("radio_mode", T_U8, radio_mode),
     F("chan_auto", T_BOOL, channel_auto),
     F("cca_thr", T_I8, cca_threshold),

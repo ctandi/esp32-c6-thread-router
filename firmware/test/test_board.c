@@ -55,6 +55,14 @@ static void boards(void)
     // A board from a newer version stays stored, and drives nothing here.
     CHECK(chosen(-1, -1, 99, true) == 99);
     CHECK(board_info(99)->light == LIGHT_NONE);
+
+    // USB mode reads the same things and stores nothing (firmware-usb/).
+    // Installed for USB on an erased board: the installer's board file counts.
+    CHECK(chosen(4, -1, -1, false) == 4);
+    // Coming from Wi-Fi mode without erasing, same board file: the stored board counts.
+    CHECK(chosen(0, 0, 0, true) == 0);
+    // Coming from beta.1 or beta.2 on a XIAO, installed again with "XIAO" chosen.
+    CHECK(chosen(0, -1, -1, true) == 0);
 }
 
 int main(void)

@@ -91,7 +91,8 @@ static void board_task(void *arg)
         }
         if (s_board->light != LIGHT_NONE) {
             uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000);
-            light(led_on(s_led, now_ms, held_ms));
+            // Without a button action there is nothing to signal while it is held.
+            light(led_on(s_led, now_ms, s_on_button ? held_ms : 0));
         }
         vTaskDelay(pdMS_TO_TICKS(TICK_MS));
     }

@@ -1,0 +1,20 @@
+Send each message to the computer whole or not at all. ESP-IDF's VFS write() loops
+byte by byte and silently drops what does not fit, while reporting success.
+Same change as suggested in https://github.com/espressif/esp-idf/issues/19343 (Apache-2.0).
+
+--- a/components/openthread/src/port/esp_openthread_uart.c
++++ b/components/openthread/src/port/esp_openthread_uart.c
+@@ -53,7 +53,13 @@
+ 
+ otError otPlatUartSend(const uint8_t *buf, uint16_t buf_length)
+ {
++#if CONFIG_OPENTHREAD_RCP_USB_SERIAL_JTAG
++    // write() drops single bytes without an error when the send buffer is full. This takes
++    // the whole message or nothing, so the host never gets a cut-off one.
++    int rval = usb_serial_jtag_write_bytes(buf, buf_length, pdMS_TO_TICKS(100));
++#else
+     int rval = write(s_uart_fd, buf, buf_length);
++#endif
+ 
+     // DIG-727
+ #if CONFIG_OPENTHREAD_RCP_USB_SERIAL_JTAG

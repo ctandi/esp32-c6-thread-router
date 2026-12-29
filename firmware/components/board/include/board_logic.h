@@ -27,6 +27,14 @@ bool led_on(led_state_t state, uint32_t time_ms, uint32_t held_ms);
 #define BOARD_FILE_OFFSET 0xF000
 #define BOARD_FILE_SIZE 12
 
+// Names of the stored settings that decide the board. The radio firmware of USB mode reads
+// them as well, without ever writing them (firmware-usb/).
+#define SETTINGS_NAMESPACE "router"
+#define SETTINGS_KEY_BOARD "board"
+#define SETTINGS_KEY_BOARD_FILE "board_file"
+#define SETTINGS_KEY_ANTENNA "ext_ant"
+#define SETTINGS_KEY_WIFI_NAME "wifi_ssid"
+
 typedef enum { LIGHT_NONE, LIGHT_PLAIN, LIGHT_RGB } light_kind_t;
 
 typedef struct {
