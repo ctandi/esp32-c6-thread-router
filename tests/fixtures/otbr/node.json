@@ -1,0 +1,19 @@
+{
+  "baId": "ddd913895d796f865916a60308559c25",
+  "baState": "",
+  "state": "leader",
+  "routerCount": 2,
+  "rlocAddress": "fda1:47dd:fa9e:bb5c:0:ff:fe00:8400",
+  "extAddress": "364352d102e2fd62",
+  "networkName": "ETR-Sim",
+  "rloc16": "0x8400",
+  "routerId": 33,
+  "leaderData": {
+    "partitionId": 1862473244,
+    "weighting": 65,
+    "dataVersion": 57,
+    "stableDataVersion": 106,
+    "leaderRouterId": 33
+  },
+  "extPanId": "2690d0ec9c79ab2c"
+}

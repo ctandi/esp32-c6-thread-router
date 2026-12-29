@@ -1,0 +1,96 @@
+{
+  "data": [
+    {
+      "id": "5292c7b026b08a70",
+      "type": "threadDevice",
+      "attributes": {
+        "extAddress": "5292c7b026b08a70",
+        "mlEidIid": "b161ea773580f99a",
+        "omrIpv6Address": "fdc9:c133:8824:1:f0:584f:261d:e354",
+        "hostname": "",
+        "role": "router",
+        "mode": {
+          "fullThreadDevice": true,
+          "rxOnWhenIdle": true,
+          "fullNetworkData": true
+        },
+        "created": "2026-12-29T15:06:03+00:00"
+      }
+    },
+    {
+      "id": "9a3121909c25e86e",
+      "type": "threadDevice",
+      "attributes": {
+        "extAddress": "9a3121909c25e86e",
+        "mlEidIid": "5a4858c29bbb94bc",
+        "omrIpv6Address": "fdc9:c133:8824:1:9380:54da:b787:596b",
+        "hostname": "",
+        "role": "child",
+        "mode": {
+          "fullThreadDevice": false,
+          "rxOnWhenIdle": false,
+          "fullNetworkData": false
+        },
+        "created": "2026-12-29T15:06:03+00:00"
+      }
+    },
+    {
+      "id": "e698ef9a562b6269",
+      "type": "threadDevice",
+      "attributes": {
+        "extAddress": "e698ef9a562b6269",
+        "mlEidIid": "7301ffcf357b7240",
+        "omrIpv6Address": "fdc9:c133:8824:1:cc5e:b549:eb79:3e25",
+        "hostname": "",
+        "role": "child",
+        "mode": {
+          "fullThreadDevice": true,
+          "rxOnWhenIdle": false,
+          "fullNetworkData": true
+        },
+        "created": "2026-12-29T15:06:03+00:00"
+      }
+    },
+    {
+      "id": "364352d102e2fd62",
+      "type": "threadBorderRouter",
+      "attributes": {
+        "extAddress": "364352d102e2fd62",
+        "mlEidIid": "21ded4ce856d9ec6",
+        "omrIpv6Address": "fdc9:c133:8824:1:aef2:80f:99ee:4db3",
+        "hostname": "",
+        "role": "router",
+        "mode": {
+          "fullThreadDevice": true,
+          "rxOnWhenIdle": true,
+          "fullNetworkData": true
+        },
+        "baId": "ddd913895d796f865916a60308559c25",
+        "baState": "active",
+        "state": "leader",
+        "routerCount": 2,
+        "rlocAddress": "fda1:47dd:fa9e:bb5c:0:ff:fe00:8400",
+        "networkName": "ETR-Sim",
+        "rloc16": "0x8400",
+        "routerId": 33,
+        "leaderData": {
+          "partitionId": 1862473244,
+          "weighting": 65,
+          "dataVersion": 57,
+          "stableDataVersion": 106,
+          "leaderRouterId": 33
+        },
+        "extPanId": "2690d0ec9c79ab2c",
+        "created": "2026-12-29T15:05:22+00:00",
+        "updated": "2026-12-29T15:06:03+00:00"
+      }
+    }
+  ],
+  "meta": {
+    "collection": {
+      "offset": 0,
+      "limit": 200,
+      "total": 4
+    }
+  }
+}

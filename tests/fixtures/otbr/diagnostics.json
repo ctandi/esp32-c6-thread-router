@@ -1,0 +1,260 @@
+{
+  "data": [
+    {
+      "id": "cfa6b490-1a4c-4302-b973-0323120d78f1",
+      "type": "networkDiagnostics",
+      "attributes": {
+        "extAddress": "364352d102e2fd62",
+        "rloc16": "0x8400",
+        "routerId": 33,
+        "mode": {
+          "rxOnWhenIdle": true,
+          "fullThreadDevice": true,
+          "fullNetworkData": true
+        },
+        "connectivity": {
+          "parentPriority": 0,
+          "linkQuality3": 1,
+          "linkQuality2": 0,
+          "linkQuality1": 0,
+          "leaderCost": 0,
+          "idSequence": 86,
+          "activeRouters": 2,
+          "sedBufferSize": 1280,
+          "sedDatagramCount": 1
+        },
+        "route": {
+          "idSequence": 86,
+          "routeData": [
+            {
+              "routeId": 6,
+              "linkQualityOut": 3,
+              "linkQualityIn": 3,
+              "routeCost": 1
+            },
+            {
+              "routeId": 33,
+              "linkQualityOut": 0,
+              "linkQualityIn": 0,
+              "routeCost": 1
+            }
+          ]
+        },
+        "macCounters": {
+          "ifInUnknownProtos": 0,
+          "ifInErrors": 0,
+          "ifOutErrors": 0,
+          "ifInUcastPkts": 50,
+          "ifInBroadcastPkts": 15,
+          "ifInDiscards": 0,
+          "ifOutUcastPkts": 31,
+          "ifOutBroadcastPkts": 48,
+          "ifOutDiscards": 0
+        },
+        "childTable": [
+          {
+            "childId": 2,
+            "timeout": 12,
+            "linkQuality": 3,
+            "mode": {
+              "rxOnWhenIdle": true,
+              "fullThreadDevice": false,
+              "fullNetworkData": true
+            }
+          },
+          {
+            "childId": 3,
+            "timeout": 12,
+            "linkQuality": 3,
+            "mode": {
+              "rxOnWhenIdle": false,
+              "fullThreadDevice": false,
+              "fullNetworkData": false
+            }
+          }
+        ],
+        "mleCounters": {
+          "radioDisabledCount": 0,
+          "detachedRoleCount": 1,
+          "childRoleCount": 0,
+          "routerRoleCount": 0,
+          "leaderRoleCount": 1,
+          "attachAttemptsCount": 1,
+          "partIdChangesCount": 1,
+          "betterPartIdAttachAttemptsCount": 0,
+          "newParentCount": 0,
+          "totalTrackingTime": 43297,
+          "radioDisabledTime": 502,
+          "detachedRoleTime": 7098,
+          "childRoleTime": 0,
+          "routerRoleTime": 0,
+          "leaderRoleTime": 35697
+        },
+        "brCounters": {
+          "ifInUcastPkts": 0,
+          "ifInBroadcastPkts": 0,
+          "ifOutUcastPkts": 0,
+          "ifOutBroadcastPkts": 0,
+          "raRx": 3,
+          "raTxSuccess": 3,
+          "raTxFailed": 0,
+          "rsRx": 3,
+          "rsTxSuccess": 3,
+          "rsTxFailed": 0
+        },
+        "children": [
+          {
+            "rxOnWhenIdle": true,
+            "fullThreadDevice": false,
+            "fullNetworkData": true,
+            "cslSynchronized": false,
+            "supportsErrorRate": true,
+            "rloc16": "0x8402",
+            "childId": 2,
+            "extAddress": "e698ef9a562b6269",
+            "threadVersion": 5,
+            "timeout": 240,
+            "age": 25,
+            "linkAge": 29,
+            "linkMargin": 80,
+            "averageRssi": -20,
+            "lastRssi": -20,
+            "frameErrorRate": 0,
+            "messageErrorRate": 0,
+            "queuedMessageCount": 0
+          },
+          {
+            "rxOnWhenIdle": false,
+            "fullThreadDevice": false,
+            "fullNetworkData": false,
+            "cslSynchronized": false,
+            "supportsErrorRate": true,
+            "rloc16": "0x8403",
+            "childId": 3,
+            "extAddress": "9a3121909c25e86e",
+            "threadVersion": 5,
+            "timeout": 240,
+            "age": 0,
+            "linkAge": 26,
+            "supervisionInterval": 129,
+            "linkMargin": 80,
+            "averageRssi": -20,
+            "lastRssi": -20,
+            "frameErrorRate": 0,
+            "messageErrorRate": 0,
+            "queuedMessageCount": 0
+          }
+        ],
+        "routerNeighbors": [
+          {
+            "supportsErrorRate": true,
+            "rloc16": "0x1800",
+            "extAddress": "5292c7b026b08a70",
+            "threadVersion": 5,
+            "linkAge": 31,
+            "linkMargin": 80,
+            "averageRssi": -20,
+            "lastRssi": -20,
+            "frameErrorRate": 0,
+            "messageErrorRate": 0
+          }
+        ],
+        "created": "2026-12-29T15:06:05+00:00"
+      }
+    },
+    {
+      "id": "e33b8d96-21ca-4cbc-89e6-0d71dd29ef29",
+      "type": "networkDiagnostics",
+      "attributes": {
+        "extAddress": "5292c7b026b08a70",
+        "rloc16": "0x1800",
+        "routerId": 6,
+        "mode": {
+          "rxOnWhenIdle": true,
+          "fullThreadDevice": true,
+          "fullNetworkData": true
+        },
+        "connectivity": {
+          "parentPriority": 0,
+          "linkQuality3": 1,
+          "linkQuality2": 0,
+          "linkQuality1": 0,
+          "leaderCost": 1,
+          "idSequence": 86,
+          "activeRouters": 2,
+          "sedBufferSize": 1280,
+          "sedDatagramCount": 1
+        },
+        "route": {
+          "idSequence": 86,
+          "routeData": [
+            {
+              "routeId": 6,
+              "linkQualityOut": 0,
+              "linkQualityIn": 0,
+              "routeCost": 1
+            },
+            {
+              "routeId": 33,
+              "linkQualityOut": 3,
+              "linkQualityIn": 3,
+              "routeCost": 1
+            }
+          ]
+        },
+        "macCounters": {
+          "ifInUnknownProtos": 0,
+          "ifInErrors": 0,
+          "ifOutErrors": 0,
+          "ifInUcastPkts": 13,
+          "ifInBroadcastPkts": 13,
+          "ifInDiscards": 0,
+          "ifOutUcastPkts": 16,
+          "ifOutBroadcastPkts": 13,
+          "ifOutDiscards": 0
+        },
+        "childTable": [],
+        "mleCounters": {
+          "radioDisabledCount": 0,
+          "detachedRoleCount": 1,
+          "childRoleCount": 1,
+          "routerRoleCount": 1,
+          "leaderRoleCount": 0,
+          "attachAttemptsCount": 1,
+          "partIdChangesCount": 1,
+          "betterPartIdAttachAttemptsCount": 0,
+          "newParentCount": 0,
+          "totalTrackingTime": 33776,
+          "radioDisabledTime": 2497,
+          "detachedRoleTime": 1226,
+          "childRoleTime": 232,
+          "routerRoleTime": 29821,
+          "leaderRoleTime": 0
+        },
+        "children": [],
+        "routerNeighbors": [
+          {
+            "supportsErrorRate": true,
+            "rloc16": "0x8400",
+            "extAddress": "364352d102e2fd62",
+            "threadVersion": 5,
+            "linkAge": 30,
+            "linkMargin": 80,
+            "averageRssi": -20,
+            "lastRssi": -20,
+            "frameErrorRate": 0,
+            "messageErrorRate": 0
+          }
+        ],
+        "created": "2026-12-29T15:06:04+00:00"
+      }
+    }
+  ],
+  "meta": {
+    "collection": {
+      "offset": 0,
+      "limit": 200,
+      "total": 2
+    }
+  }
+}
