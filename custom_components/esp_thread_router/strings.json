@@ -44,7 +44,7 @@
       },
       "address": {
         "title": "Address of your border router",
-        "description": "This Home Assistant has no apps. Run the OpenThread Border Router yourself with the radio on its USB port, then enter the address of its REST API.",
+        "description": "This Home Assistant has no apps. Run the OpenThread Border Router yourself with the radio on its USB port, then enter the address of its REST API. The manual explains this.",
         "data": {
           "url": "Address"
         }

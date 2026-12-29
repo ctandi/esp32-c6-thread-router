@@ -19,6 +19,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 
 from .const import CONF_MODE, DOMAIN, MODE_USB
+from .otbr_api import TooOld
 from .usb_coordinator import NAME, UsbCoordinator
 
 PANEL_PATH = "esp-thread-radio"
@@ -94,8 +95,11 @@ async def _data(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
     elif path == "events":
         answer = {"events": list(coordinator.events)}
     elif not coordinator.last_update_success:
+        cause = getattr(coordinator.last_exception, "__cause__", None)
         connection.send_error(
             msg["id"], "no_answer",
+            "The OpenThread Border Router app is too old for diagnostics. Update it under Settings, Apps."
+            if isinstance(cause, TooOld) else
             "The OpenThread Border Router app does not answer. Look under Settings, Apps, whether it "
             "is running, and whether the radio is plugged in. This page keeps trying.",
         )

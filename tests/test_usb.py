@@ -376,6 +376,20 @@ async def test_sidebar_says_when_the_app_is_gone(hass: HomeAssistant, aioclient_
     assert (await ask(client, 2, "history"))["success"]  # what was kept stays visible
 
 
+async def test_sidebar_says_when_the_app_is_too_old(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
+                                                    hass_ws_client) -> None:
+    app(aioclient_mock)
+    entry = await set_up(hass)
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{URL}/node", json=fixture("node"))
+    aioclient_mock.get(f"{URL}/node/coprocessor/version", json=OURS)
+    aioclient_mock.get(f"{URL}/api/devices", status=404)
+    aioclient_mock.post(f"{URL}/api/actions", status=404)
+    await entry.runtime_data.async_refresh()
+    client = await hass_ws_client(hass)
+    assert "too old" in (await ask(client, 1, "status"))["error"]["message"]
+
+
 async def test_sidebar_entry_comes_and_goes(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     app(aioclient_mock)
     hass.config.components.add("frontend")
