@@ -27,7 +27,7 @@ jobs:
       - name: Board list is up to date
         run: tools/generate_boards.py --check
       - name: Web interface size
-        run: tools/pack_web.py --size
+        run: tools/pack_web.py --size && tools/pack_web.py --panel --check
       - name: Local API against the mock device
         run: tools/api_test.py
       - name: Web interface in a browser

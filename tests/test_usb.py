@@ -156,7 +156,7 @@ async def test_history_is_written_once_an_hour(hass: HomeAssistant, aioclient_mo
                                                hass_storage) -> None:
     app(aioclient_mock)
     with patch("custom_components.esp_thread_router.usb_coordinator.time.time", return_value=3600 * 500_000), \
-         patch("homeassistant.helpers.storage.Store.async_save") as save:
+         patch("custom_components.esp_thread_router.usb_coordinator.UsbCoordinator.async_save") as save:
         entry = await set_up(hass)
         await entry.runtime_data.async_refresh()
         await entry.runtime_data.async_refresh()
@@ -326,3 +326,64 @@ async def test_without_apps_the_address_is_asked(hass: HomeAssistant, aioclient_
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {"url": URL.removeprefix("http://")})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"] == {"mode": "usb", "url": URL}
+
+
+# The sidebar
+
+async def ask(client, number: int, path: str, method: str = "GET"):
+    await client.send_json({"id": number, "type": f"{DOMAIN}/usb", "path": path, "method": method})
+    return await client.receive_json()
+
+
+async def test_sidebar_data(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, hass_ws_client) -> None:
+    app(aioclient_mock)
+    await set_up(hass)
+    client = await hass_ws_client(hass)
+    answers = {}
+    for number, path in enumerate(["info", "session", "status", "devices", "topology", "history",
+                                   "events", "thread"], 1):
+        answer = await ask(client, number, path)
+        assert answer["success"], path
+        answers[path] = answer["result"]
+    assert answers["info"]["mode"] == "usb"
+    assert answers["topology"]["routers"]
+    assert answers["status"]["values"]["health"] == "Good"
+    assert NETWORK_KEY not in str(answers)
+    assert (await ask(client, 20, "topology", "POST"))["success"]
+    # There is no way to ask for anything else.
+    assert not (await ask(client, 21, "thread/dataset"))["success"]
+
+
+async def test_sidebar_data_is_for_administrators(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
+                                                  hass_ws_client, hass_read_only_access_token) -> None:
+    app(aioclient_mock)
+    await set_up(hass)
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    answer = await ask(client, 1, "status")
+    assert answer["error"]["code"] == "unauthorized"
+
+
+async def test_sidebar_says_when_the_app_is_gone(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
+                                                 hass_ws_client) -> None:
+    app(aioclient_mock)
+    entry = await set_up(hass)
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{URL}/node", exc=TimeoutError)
+    await entry.runtime_data.async_refresh()
+    client = await hass_ws_client(hass)
+    answer = await ask(client, 1, "status")
+    assert "does not answer" in answer["error"]["message"]
+    assert (await ask(client, 2, "history"))["success"]  # what was kept stays visible
+
+
+async def test_sidebar_entry_comes_and_goes(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    app(aioclient_mock)
+    hass.config.components.add("frontend")
+    base = "custom_components.esp_thread_router.panel."
+    with patch(base + "panel_custom.async_register_panel") as add, \
+         patch(base + "frontend.async_remove_panel") as remove:
+        entry = await set_up(hass)
+        assert add.call_args.kwargs["require_admin"] is True
+        assert add.call_args.kwargs["frontend_url_path"] == "esp-thread-radio"
+        await hass.config_entries.async_unload(entry.entry_id)
+        remove.assert_called_once()

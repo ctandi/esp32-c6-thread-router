@@ -13,11 +13,13 @@ from __future__ import annotations
 from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN, CONF_URL, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.loader import async_get_integration
 
 from .api import RouterApi
-from .const import CONF_MODE, MODE_USB
+from .const import CONF_MODE, DOMAIN, MODE_USB
 from .coordinator import RouterConfigEntry, RouterCoordinator
 from .otbr_api import OtbrApi
+from .panel import async_hide_panel, async_show_panel
 from .usb_coordinator import UsbCoordinator
 
 PLATFORMS = [Platform.SENSOR, Platform.UPDATE]
@@ -32,6 +34,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: RouterConfigEntry) -> bo
         await usb.async_refresh()
         entry.runtime_data = usb
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+        await async_show_panel(hass, str((await async_get_integration(hass, DOMAIN)).version))
         return True
     api = RouterApi(
         async_get_clientsession(hass), entry.data[CONF_HOST], entry.data[CONF_PORT], entry.data[CONF_TOKEN]
@@ -45,4 +48,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: RouterConfigEntry) -> bo
 
 async def async_unload_entry(hass: HomeAssistant, entry: RouterConfigEntry) -> bool:
     """Remove one router."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unloaded and entry.data.get(CONF_MODE) == MODE_USB:
+        async_hide_panel(hass)
+    return unloaded

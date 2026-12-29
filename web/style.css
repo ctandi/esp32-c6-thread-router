@@ -5,12 +5,19 @@
   --accent: #005f73; --good: #2b6a3c; --warn: #855400; --bad: #a3231c;
   color-scheme: light dark;
 }
+/* In Home Assistant, data-theme carries its setting; on the router's own pages the browser decides. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #14181a; --side: #1b2022; --text: #e3e8e9; --muted: #9aa6aa; --rule: #323a3d;
     --accent: #6cb9ca; --good: #7fbf8e; --warn: #d9a441; --bad: #ea8a80;
   }
 }
+:root[data-theme="dark"] {
+  --bg: #14181a; --side: #1b2022; --text: #e3e8e9; --muted: #9aa6aa; --rule: #323a3d;
+  --accent: #6cb9ca; --good: #7fbf8e; --warn: #d9a441; --bad: #ea8a80;
+  color-scheme: dark;
+}
+:root[data-theme="light"] { color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; }
 a { color: var(--accent); }
@@ -90,4 +97,5 @@ progress { width: 100%; max-width: 420px; accent-color: var(--accent); }
   main { padding: 20px 16px 40px; }
   .cols { grid-template-columns: 1fr; }
   .scroll td { white-space: nowrap; }
+  .scroll.wrap td { white-space: normal; }
 }

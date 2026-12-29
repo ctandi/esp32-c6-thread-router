@@ -2,7 +2,10 @@
   "domain": "esp_thread_router",
   "name": "ESP Thread Router",
   "after_dependencies": [
+    "frontend",
     "hassio",
+    "http",
+    "panel_custom",
     "usb"
   ],
   "categories": [
@@ -16,6 +19,9 @@
   "config_flow": true,
   "connectivity": [
     "network"
+  ],
+  "dependencies": [
+    "websocket_api"
   ],
   "documentation": "https://github.com/ctandi/esp32-c6-thread-router",
   "integration_type": "device",

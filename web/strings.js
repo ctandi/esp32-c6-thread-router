@@ -177,6 +177,23 @@ const T = {
     resetAsk: 'Really erase everything?', wifiTitle: 'Wi-Fi', wifiNow: 'Current network',
     wifiChange: 'Change Wi-Fi',
   },
+  // Home Assistant's sidebar, when the board is only the radio (USB mode).
+  usb: {
+    appName: 'Thread radio', kind: 'Radio over USB',
+    lossTitle: 'Failed messages per hour, last 24 hours',
+    lossNone: 'No figures yet. They appear once a device is connected to the radio directly.',
+    lossNote: 'Share of messages to directly connected devices that did not get through. Amber marks hours above 3 %.',
+    lossLabel: (n, max) => 'Failed messages per hour over ' + n + ' hours, at most ' + max + ' percent.',
+    radio: 'Radio', damaged: 'Damaged packets received',
+    radioNote: 'The board only does Thread here. Its Wi-Fi is off, so there are no Wi-Fi values and no radio test.',
+    network: 'Network name', devices: 'Devices in the network',
+    noNetworkTitle: 'No Thread network yet',
+    noNetwork: 'Home Assistant sets it up. Look under Settings, Devices & services, Thread.',
+    threadText: 'This network belongs to Home Assistant. Change it under Settings, Devices & services, Thread. The channel is shown there too.',
+    time: 'Time',
+    fileText: 'For bug reports: open Settings, Devices & services, ESP Thread Router, then the three dots and Download diagnostics. It contains no keys.',
+    missing: 'The app reports no Wi-Fi values, chip values or repeated transmissions, so they are not listed.',
+  },
   logout: 'Log out',
   assistant: 'Next: set up the Thread network below. Afterwards, connect your smart home on the same page.',
 };

@@ -24,7 +24,12 @@ function h(tag, props, ...children) {
 let csrf = '';
 let onLoggedOut = () => {};
 
+// In Home Assistant's sidebar (USB mode) these pages sit in a frame, and the data comes
+// from Home Assistant instead of from a router. See the integration's panel.js.
+const HOST = (window.frameElement && window.frameElement.etrHost) || null;
+
 async function api(path, options = {}) {
+  if (HOST) return HOST.api(path, options);
   const headers = {};
   let body = options.body;
   if (options.json !== undefined) {

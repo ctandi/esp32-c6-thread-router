@@ -32,7 +32,9 @@ function deviceTable(list) {
 }
 
 function lossChart(hours) {
-  if (!hours.length) return h('p', { class: 'note' }, T.overview.lossNone);
+  const words = usb() ? T.usb : T.overview;
+  // In USB mode an hour without a figure is empty (null), not zero.
+  if (!hours.some((x) => x.lost !== null)) return h('p', { class: 'note' }, words.lossNone);
   // Even, so that the middle line is a whole number too.
   const max = Math.max(6, 2 * Math.ceil(Math.max(...hours.map((x) => x.lost)) / 2));
   const bars = hours.map((x, i) => {
@@ -44,10 +46,10 @@ function lossChart(hours) {
     h('div', { class: 'plot' },
       h('div', { class: 'scale', 'aria-hidden': 'true' }, [max, max / 2, 0].map((n) => h('span', {}, n + ' %'))),
       h('svg:svg', { class: 'chart', viewBox: '0 0 960 120', preserveAspectRatio: 'none', role: 'img',
-        'aria-label': T.overview.lossLabel(hours.length, max) },
+        'aria-label': words.lossLabel(hours.length, max) },
       [0.5, 60, 119.5].map((y) => h('svg:line', { x1: 0, x2: 960, y1: y, y2: y })), bars),
       h('div', { class: 'axis' }, [24, 18, 12, 6].map((n) => h('span', {}, T.overview.agoHours(n))), h('span', {}, T.overview.now))),
-    h('p', { class: 'note' }, T.overview.lossNote),
+    h('p', { class: 'note' }, words.lossNote),
   ];
 }
 
@@ -56,7 +58,7 @@ function advice(v) {
   if (v.interrupted_by_wifi > 5) return T.advise.interrupted;
   if (v.channel_busy > 10) return T.advise.busy;
   if (v.wifi_signal !== null && v.wifi_signal < -75) return T.advise.wifiSignal;
-  if (v.lost_messages > 2) return T.advise.lost;
+  if ((usb() ? v.failed_messages : v.lost_messages) > 2) return T.advise.lost;
   return null;
 }
 
@@ -74,9 +76,10 @@ PAGES.overview = async (main) => {
   const head = h('div'), chart = h('div'), radio = h('div'), connections = h('div'), devices = h('div');
   const o = T.overview;
   main.append(head,
-    h('section', {}, h('h2', {}, o.lossTitle), chart),
+    h('section', {}, h('h2', {}, usb() ? T.usb.lossTitle : o.lossTitle), chart),
     h('div', { class: 'cols' },
-      h('section', {}, h('h2', {}, o.radio), radio, radioNote()),
+      h('section', {}, h('h2', {}, usb() ? T.usb.radio : o.radio), radio,
+        usb() ? h('p', { class: 'note' }, T.usb.radioNote) : radioNote()),
       h('section', {}, h('h2', {}, o.connections), connections)),
     h('section', {}, h('h2', {}, o.devices), devices));
 
@@ -85,6 +88,7 @@ PAGES.overview = async (main) => {
     const v = s.values;
     live(head, [v.health, v.health_reason, s.has_network, advice(v), s.update_available, s.latest_version], () => {
       if (!s.has_network) {
+        if (usb()) return [h('h1', {}, T.usb.noNetworkTitle), h('p', { class: 'lead' }, T.usb.noNetwork)];
         return [h('h1', {}, o.noNetworkTitle), h('p', { class: 'lead' }, o.noNetwork),
           h('p', { class: 'actions' }, h('a', { href: '#/thread' }, o.setUp))];
       }
@@ -93,19 +97,29 @@ PAGES.overview = async (main) => {
         h('p', { class: 'state ' + cls }, v.health),
         h('h1', {}, v.health === 'Good' ? o.working : v.health_reason),
         h('p', { class: 'lead' }, v.health === 'Good' ? v.health_reason : advice(v)),
-        v.health !== 'Good' && h('p', { class: 'actions' }, h('a', { href: '#/diagnostics' }, o.radioTest)),
+        v.health !== 'Good' && !usb() && h('p', { class: 'actions' }, h('a', { href: '#/diagnostics' }, o.radioTest)),
         s.update_available && h('p', { class: 'lead' }, o.updateReady(s.latest_version) + ' ',
           h('a', { href: '#/updates' }, o.updateLink)),
       ];
     });
     live(chart, history.hours.map((x) => x.lost), () => lossChart(history.hours));
-    live(radio, [v.interrupted_by_wifi, v.channel_busy, v.radio_mode, v.radio_priority], () => facts([
+    if (usb()) {
+      live(radio, [v.channel_busy, v.damaged_frames], () => facts([
+        [o.busy, percent(v.channel_busy)],
+        [T.usb.damaged, percent(v.damaged_frames)],
+      ]));
+      live(connections, [v.thread_role, v.thread_network_name, v.network_devices], () => facts([
+        [o.role, v.thread_role],
+        [T.usb.network, v.thread_network_name || T.none],
+        [T.usb.devices, v.network_devices ?? T.unknown],
+      ]));
+    } else live(radio, [v.interrupted_by_wifi, v.channel_busy, v.radio_mode, v.radio_priority], () => facts([
       [o.interrupted, percent(v.interrupted_by_wifi)],
       [o.busy, percent(v.channel_busy)],
       [o.radioMode, v.radio_mode],
       [o.priority, v.radio_priority],
     ]));
-    live(connections, [v.wifi_signal, v.thread_role, v.thread_channel, s.mqtt_enabled, s.mqtt_connected], () => facts([
+    if (!usb()) live(connections, [v.wifi_signal, v.thread_role, v.thread_channel, s.mqtt_enabled, s.mqtt_connected], () => facts([
       [o.wifi, signal(v.wifi_signal)],
       [o.role, v.thread_role],
       [o.channel, v.thread_channel === null ? T.none : v.thread_channel],
@@ -121,12 +135,14 @@ PAGES.overview = async (main) => {
 
 PAGES.devices = async (main) => {
   const t = T.devices, neighbors = h('div'), names = h('div');
+  const registered = h('section', {}, h('h2', {}, t.names), names);
   main.append(h('h1', {}, t.title),
     h('section', {}, h('h2', {}, t.neighbors), neighbors, h('p', { class: 'note' }, t.failedNote)),
-    h('section', {}, h('h2', {}, t.names), names));
+    registered);
   const refresh = async () => {
     const d = await api('devices');
     live(neighbors, d.neighbors, () => (d.neighbors.length ? deviceTable(d.neighbors) : h('p', { class: 'note' }, t.empty)));
+    registered.hidden = usb() && !d.hosts.length;
     live(names, d.hosts, () => (d.hosts.length
       ? table([t.name, t.address], d.hosts.map((x) => [x.name, x.ip]))
       : h('p', { class: 'note' }, t.noNames)));
@@ -192,10 +208,29 @@ PAGES.map = async (main) => {
       setTimeout(() => refresh().catch(() => {}), 3000);
     })), status, content);
   await refresh();
-  return async () => { if (running) await refresh(); };
+  if (usb()) api('topology', { method: 'POST' }).then(refresh).catch(() => {});
+  return async () => { if (running || usb()) await refresh(); };
 };
 
+// USB mode: the network belongs to Home Assistant, so this page only shows it.
+async function showThread(main) {
+  const t = T.thread, content = h('div');
+  main.append(h('h1', {}, t.title), h('section', {}, h('h2', {}, t.status), content),
+    h('p', { class: 'note' }, T.usb.threadText));
+  const refresh = async () => {
+    const info = await api('thread');
+    live(content, info, () => facts([
+      [t.name, info.network_name || T.none],
+      [t.role, info.role],
+      [t.extPanId, info.ext_pan_id || T.none],
+    ]));
+  };
+  await refresh();
+  return refresh;
+}
+
 PAGES.thread = async (main, again) => {
+  if (usb()) return showThread(main);
   const t = T.thread;
   const [info, settings] = await Promise.all([api('thread'), api('tokens')]);
   main.append(h('h1', {}, t.title));
@@ -288,7 +323,39 @@ PAGES.thread = async (main, again) => {
   return null;
 };
 
+// The values of the mode the pages are shown in.
+function allValues(values) {
+  const mode = usb() ? 'usb' : 'wifi';
+  const list = table(T.diagnostics.columns, ENTITIES.filter((e) => e.modes.includes(mode)).map((e) => {
+    const x = values[e.key];
+    const shown = x === null || x === undefined || x === '' ? T.none : reading(x, e.unit);
+    return [e.name, shown];
+  }), [1]);
+  // Some values are sentences: they must wrap, not leave the screen.
+  list.classList.add('wrap');
+  return list;
+}
+
+// USB mode: no radio test, and the events carry a time of day.
+async function showDiagnostics(main) {
+  const t = T.diagnostics, values = h('div'), events = h('div');
+  main.append(h('h1', {}, t.title),
+    h('section', {}, h('h2', {}, t.values), values, h('p', { class: 'note' }, t.percentNote + ' ' + T.usb.missing)),
+    h('section', {}, h('h2', {}, t.events), events),
+    h('section', {}, h('h2', {}, t.fileTitle), h('p', {}, T.usb.fileText)));
+  const refresh = async () => {
+    const [s, ev] = await Promise.all([api('status'), api('events')]);
+    live(values, s.values, () => allValues(s.values));
+    live(events, ev.events, () => (ev.events.length
+      ? table([T.usb.time, ''], ev.events.map((e) => [new Date(e.time).toLocaleString(), e.text]))
+      : h('p', { class: 'note' }, t.noEvents)));
+  };
+  await refresh();
+  return refresh;
+}
+
 PAGES.diagnostics = async (main) => {
+  if (usb()) return showDiagnostics(main);
   const t = T.diagnostics;
   const [d, radioNow] = await Promise.all([api('devices'), api('radio')]);
   const values = h('div'), test = h('div'), events = h('div');
@@ -328,11 +395,7 @@ PAGES.diagnostics = async (main) => {
   const refresh = async () => {
     const [s, radio, ev] = await Promise.all([api('status'), api('radio'), api('events')]);
     live(test, radio.test, () => testResult(radio));
-    live(values, s.values, () => table(t.columns, ENTITIES.map((e) => {
-      const x = s.values[e.key];
-      const shown = x === null || x === '' ? T.none : reading(x, e.unit);
-      return [e.name, shown];
-    }), [1]));
+    live(values, s.values, () => allValues(s.values));
     live(events, ev.events, () => (ev.events.length
       ? table([t.after, ''], ev.events.map((e) => [duration(e.uptime_s), e.text]))
       : h('p', { class: 'note' }, t.noEvents)));

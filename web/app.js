@@ -7,6 +7,9 @@ let info = null;
 let refresh = null;
 let timer = null;
 let generation = 0;
+// The board is only the radio, plugged into Home Assistant.
+const usb = () => Boolean(info && info.mode === 'usb');
+const USB_PAGES = ['overview', 'devices', 'map', 'thread', 'diagnostics'];
 
 function stop() {
   clearTimeout(timer);
@@ -69,13 +72,16 @@ function showFirstRun() {
 
 function showShell() {
   stop();
-  const nav = h('nav', { 'aria-label': T.appName }, Object.entries(T.pages).map(([key, label]) =>
-    h('a', { href: '#/' + key, 'data-page': key }, label)));
+  const name = usb() ? T.usb.appName : T.appName;
+  const nav = h('nav', { 'aria-label': name }, Object.entries(T.pages)
+    .filter(([key]) => !usb() || USB_PAGES.includes(key))
+    .map(([key, label]) => h('a', { href: '#/' + key, 'data-page': key }, label)));
   root.replaceChildren(h('div', { class: 'app' },
     h('header', { class: 'side' },
-      h('p', { class: 'device' }, info.name, h('span', {}, info.hostname), h('span', {}, info.version)),
+      h('p', { class: 'device' }, info.name, h('span', {}, usb() ? T.usb.kind : info.hostname), h('span', {}, info.version)),
       nav,
-      h('p', { class: 'out' }, h('button', { type: 'button', class: 'link', onclick: async () => {
+      // Home Assistant has its own login, so there is nothing to log out of here.
+      !usb() && h('p', { class: 'out' }, h('button', { type: 'button', class: 'link', onclick: async () => {
         await api('logout', { method: 'POST' }).catch(() => {});
         csrf = '';
         showLogin();
@@ -90,7 +96,7 @@ async function showPage() {
   stop();
   const mine = generation;
   const [route, query] = location.hash.replace('#/', '').split('?');
-  const key = PAGES[route] ? route : 'overview';
+  const key = PAGES[route] && (!usb() || USB_PAGES.includes(route)) ? route : 'overview';
   for (const link of document.querySelectorAll('nav a')) {
     if (link.dataset.page === key) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
@@ -104,6 +110,8 @@ async function showPage() {
   } catch (e) {
     if (e.status === 401) return;
     main.append(h('p', { class: 'message bad' }, e.message));
+    // In Home Assistant the app may come back at any time: try the page again.
+    if (usb()) result = showPage;
   }
   if (mine !== generation) return;
   slot.replaceWith(main);
@@ -124,7 +132,7 @@ function schedule() {
         slot.querySelector('.offline')?.remove();
       } catch (e) {
         if (e.status !== 401 && slot && !slot.querySelector('.offline')) {
-          slot.prepend(h('p', { class: 'message warn offline', role: 'status' }, T.offline));
+          slot.prepend(h('p', { class: 'message warn offline', role: 'status' }, usb() ? e.message : T.offline));
         }
       }
     }
@@ -133,11 +141,11 @@ function schedule() {
 }
 
 async function start() {
+  if (HOST) document.documentElement.dataset.theme = HOST.dark() ? 'dark' : 'light';
   try {
-    const response = await fetch('/router/v1/info', { cache: 'no-store' });
-    info = await response.json();
+    info = await api('info');
   } catch (e) {
-    root.replaceChildren(h('p', { class: 'loading' }, T.offline));
+    root.replaceChildren(h('p', { class: 'loading' }, HOST ? e.message : T.offline));
     setTimeout(start, 3000);
     return;
   }

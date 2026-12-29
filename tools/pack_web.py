@@ -4,6 +4,8 @@
 
   tools/pack_web.py OUTPUT.c FILE...
   tools/pack_web.py --size            print the packed size of web/ and check the limit
+  tools/pack_web.py --panel           copy web/ into the Home Assistant integration (USB mode)
+  tools/pack_web.py --panel --check   fail if that copy is not up to date
 """
 
 import gzip
@@ -19,7 +21,28 @@ def pack(path):
     return gzip.compress(path.read_bytes(), 9, mtime=0)
 
 
+def panel(check):
+    """The integration shows the same pages, so it carries a copy of them."""
+    root = pathlib.Path(__file__).resolve().parent.parent
+    source, target = root / "web", root / "custom_components" / "esp_thread_router" / "www"
+    files = {p.name: p.read_bytes() for p in source.iterdir() if p.suffix in TYPES}
+    have = {p.name: p.read_bytes() for p in target.iterdir()} if target.is_dir() else {}
+    if check:
+        if files != have:
+            print("The pages in the integration differ from web/. Run: tools/pack_web.py --panel")
+            return 1
+        return 0
+    target.mkdir(exist_ok=True)
+    for name in set(have) - set(files):
+        (target / name).unlink()
+    for name, data in files.items():
+        (target / name).write_bytes(data)
+    return 0
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--panel":
+        return panel("--check" in sys.argv)
     if len(sys.argv) < 2 or (sys.argv[1].startswith("-") and sys.argv[1] != "--size"):
         print(__doc__)
         return 2
