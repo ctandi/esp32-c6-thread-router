@@ -1,6 +1,6 @@
 # Plan: USB mode
 
-Written 2026-12-29. Nothing of it is built yet. It adds to [PLAN.md](PLAN.md); its decisions D1 to D11, traps and rules for a run (section 10.1) apply here too. Work through U1 to U8 in order. Tick a box only after the check really ran, and write results into the log of PLAN.md.
+Written 2026-12-29. Built the same day except the hardware test (U7); see the boxes and the log of PLAN.md. It adds to [PLAN.md](PLAN.md); its decisions D1 to D11, traps and rules for a run (section 10.1) apply here too. Work through U1 to U8 in order. Tick a box only after the check really ran, and write results into the log of PLAN.md.
 
 ## Goal
 
@@ -72,20 +72,20 @@ Checked on 2026-12-29. Look them up again in the pinned versions before relying 
 
 ## U1: Radio firmware
 
-- [ ] `firmware-usb/`, based on ESP-IDF's `examples/openthread/ot_rcp` (CC0), USB transport, Wi-Fi and coexistence not built in, logs off.
-- [ ] The two fixes as a patch or a local copy of the component, with source commit and licence noted. The build must **stop with an error** if the patch no longer fits. Send and receive buffers of at least 2,048 bytes.
-- [ ] Decide after reading the source whether whole-message sending and the remedy for the dead USB port are needed as well. Write the reason into the log.
-- [ ] A disconnected or restarted host must not stop the radio for good. It recovers without being unplugged.
-- [ ] `board` component: the board file at 0xF000 is read, the antenna switch is driven, the light shows "waiting for Home Assistant" and "in use". Without a board file, a stored board is used. If there is neither, no pins are driven, as in Wi-Fi mode.
-- [ ] Our version number is part of the radio's version text, so Home Assistant can read it.
-- [ ] Never write to or erase our settings in the storage area.
-- [ ] `tools/build.sh` and CI build both firmwares. A size check and a PC test for the board choice are included.
+- [x] `firmware-usb/`, based on ESP-IDF's `examples/openthread/ot_rcp` (CC0), USB transport, Wi-Fi and coexistence not built in, logs off.
+- [x] The two fixes as a patch or a local copy of the component, with source commit and licence noted. The build must **stop with an error** if the patch no longer fits. Send and receive buffers of at least 2,048 bytes.
+- [x] Decide after reading the source whether whole-message sending and the remedy for the dead USB port are needed as well. Write the reason into the log.
+- [ ] A disconnected or restarted host must not stop the radio for good. It recovers without being unplugged. *(open: only read in the source, the radio firmware has never run on a board)*
+- [ ] `board` component: the board file at 0xF000 is read, the antenna switch is driven, the light shows "waiting for Home Assistant" and "in use". Without a board file, a stored board is used. If there is neither, no pins are driven, as in Wi-Fi mode. *(open: built, board choice tested on the PC; no board or light seen)*
+- [x] Our version number is part of the radio's version text, so Home Assistant can read it.
+- [x] Never write to or erase our settings in the storage area.
+- [x] `tools/build.sh` and CI build both firmwares. A size check and a PC test for the board choice are included.
 
 ## U2: Test setup on the PC
 
-- [ ] In Docker, on its own network and not the host's: `otbr-agent` in the version the app uses, OpenThread's simulated radio, and simulated Thread devices: at least one more router, one powered end device and one sleeping device.
-- [ ] Save real answers of the web API as test data, after replacing keys and addresses.
-- [ ] A throwaway Home Assistant OS in a virtual machine (this PC has KVM), with the official app connected to the simulated radio through `network_device`. If this does not work after a reasonable try, note it and move the automatic setup to the owner's list. Do not leave the machine running.
+- [x] In Docker, on its own network and not the host's: `otbr-agent` in the version the app uses, OpenThread's simulated radio, and simulated Thread devices: at least one more router, one powered end device and one sleeping device.
+- [x] Save real answers of the web API as test data, after replacing keys and addresses.
+- [x] A throwaway Home Assistant OS in a virtual machine (this PC has KVM), with the official app connected to the simulated radio through `network_device`. If this does not work after a reasonable try, note it and move the automatic setup to the owner's list. Do not leave the machine running.
 
 ## U3: Diagnostics
 
@@ -105,43 +105,43 @@ The integration turns the app's answers into the same data formats as our local 
 | Wi-Fi signal, chip memory, temperature | **Not shown** |
 | Repeated transmissions | Not available from the app |
 
-- [ ] `shared/entities.yaml` marks which values exist in which mode. The generator and `docs/entities.md` follow.
-- [ ] **Do not drain batteries.** Every 30 seconds only the app's own node is asked. Other routers are asked every 15 minutes and when a page with a map is opened. Sleeping devices are never asked directly; their values come from the router they are attached to.
-- [ ] Counters that jump back after a restart must not create false peaks.
-- [ ] Hourly values survive a Home Assistant restart. Written at most once an hour, because many run on an SD card.
-- [ ] No keys in entities, pages, logs or the diagnostics download. A test searches all output for the test network's key.
-- [ ] App stopped, radio unplugged, old app version: entities become unavailable, the page says in plain words what is wrong, and everything recovers by itself.
+- [x] `shared/entities.yaml` marks which values exist in which mode. The generator and `docs/entities.md` follow.
+- [x] **Do not drain batteries.** Every 30 seconds only the app's own node is asked. Other routers are asked every 15 minutes and when a page with a map is opened. Sleeping devices are never asked directly; their values come from the router they are attached to.
+- [x] Counters that jump back after a restart must not create false peaks.
+- [x] Hourly values survive a Home Assistant restart. Written at most once an hour, because many run on an SD card.
+- [x] No keys in entities, pages, logs or the diagnostics download. A test searches all output for the test network's key.
+- [ ] App stopped, radio unplugged, old app version: entities become unavailable, the page says in plain words what is wrong, and everything recovers by itself. *(open in part: stop and start of the app recovered by itself; after unplugging the simulated radio the app had to be started by hand)*
 
 ## U4: Setting it up in Home Assistant
 
-- [ ] The integration first asks: "Router in my Wi-Fi" or "Radio plugged in over USB". Discovery of Wi-Fi routers stays as it is. Existing entries keep working.
-- [ ] USB with the app present and running: take its address from Home Assistant's `otbr` entry, check, done. Our own Wi-Fi routers also have such an entry and must not appear in this list.
-- [ ] USB without the app: show the serial ports and offer to install the app, set port and flow control, switch on start at boot, and start it. Say what will be done before doing it.
-- [ ] **If the app is already installed with another radio, change nothing.** Explain it and stop. The user might lose a working network.
-- [ ] The USB identification is the same for all ESP32 boards of this kind. Never pick a port automatically; ask which one, and warn if another integration already uses it.
-- [ ] Home Assistant without apps (Container): accept an address of a self-run OpenThread border router, and point to the manual.
-- [ ] A version entry shows when a new radio firmware exists and links to the installer. It has no install button and can be switched off, because it asks our web page once a day.
-- [ ] Tests for all paths, including the refusals. hassfest and HACS checks stay green.
+- [x] The integration first asks: "Router in my Wi-Fi" or "Radio plugged in over USB". Discovery of Wi-Fi routers stays as it is. Existing entries keep working.
+- [x] USB with the app present and running: take its address from Home Assistant's `otbr` entry, check, done. Our own Wi-Fi routers also have such an entry and must not appear in this list.
+- [x] USB without the app: show the serial ports and offer to install the app, set port and flow control, switch on start at boot, and start it. Say what will be done before doing it.
+- [x] **If the app is already installed with another radio, change nothing.** Explain it and stop. The user might lose a working network.
+- [x] The USB identification is the same for all ESP32 boards of this kind. Never pick a port automatically; ask which one, and warn if another integration already uses it. *(a port used by another integration is refused, not only warned about)*
+- [x] Home Assistant without apps (Container): accept an address of a self-run OpenThread border router, and point to the manual.
+- [x] A version entry shows when a new radio firmware exists and links to the installer. It has no install button and can be switched off, because it asks our web page once a day.
+- [x] Tests for all paths, including the refusals. hassfest and HACS checks stay green.
 
 ## U5: Pages in the sidebar
 
-- [ ] A sidebar entry "Thread radio" with Overview, Devices, Network map, Thread network and Diagnostics. Only for administrators.
-- [ ] The pages come from `web/`. `api()` in `web/ui.js` gets an exchangeable data source: the router's own API as today, or Home Assistant's authenticated connection. Suggested: a small panel that shows our page in a frame from the same address and hands it the data source. Then the styles of both sides cannot mix.
-- [ ] Which pages and rows appear comes from the data ("mode": "usb"), not from copies of the pages. The chart keeps its scale and unit.
-- [ ] No address of ours delivers diagnostics without a Home Assistant login. The page files themselves contain no data.
-- [ ] Works on a phone, in the companion app's web view, in light and dark. Follows Home Assistant's setting for dark mode.
-- [ ] The files are packed into the integration by a tool, with a CI check that they match `web/`. The size limit for the router's own pages stays.
-- [ ] `tools/web_test.py` covers both modes. Screenshots looked at in 390 and 1280 pixels.
+- [x] A sidebar entry "Thread radio" with Overview, Devices, Network map, Thread network and Diagnostics. Only for administrators.
+- [x] The pages come from `web/`. `api()` in `web/ui.js` gets an exchangeable data source: the router's own API as today, or Home Assistant's authenticated connection. Suggested: a small panel that shows our page in a frame from the same address and hands it the data source. Then the styles of both sides cannot mix.
+- [x] Which pages and rows appear comes from the data ("mode": "usb"), not from copies of the pages. The chart keeps its scale and unit.
+- [x] No address of ours delivers diagnostics without a Home Assistant login. The page files themselves contain no data.
+- [ ] Works on a phone, in the companion app's web view, in light and dark. Follows Home Assistant's setting for dark mode. *(open: phone width, light, dark and Home Assistant's setting were checked in a browser; the companion app was not)*
+- [x] The files are packed into the integration by a tool, with a CI check that they match `web/`. The size limit for the router's own pages stays.
+- [x] `tools/web_test.py` covers both modes. Screenshots looked at in 390 and 1280 pixels.
 
 ## U6: Installer and texts
 
-- [ ] Installer: after the board, a second choice: "Standalone over Wi-Fi" or "Plugged into Home Assistant over USB", each with one sentence on who it is for. Built and tested, but **switched off until U7 has passed**.
-- [ ] Releases contain the radio firmware with checksum. Older releases without it still work on the page. The update list for Wi-Fi routers must never contain the radio firmware; a test checks that.
-- [ ] Going from Wi-Fi to USB and back, with and without erasing: described and tested with the simulated board.
-- [ ] Manual, one section with one action per step: install, plug in, set up, move an existing network, check, update, go back. Advice: USB 2 port or an extension cable, only the board's own USB socket, a cable that carries data.
-- [ ] Moving a network: make sure that it is the **preferred** one in Home Assistant before the board is changed. Never tell users to copy keys around by hand.
-- [ ] README, FAQ, troubleshooting, boards page and [PLAN.md](PLAN.md) sections 1, 2 and 5 mention both modes. The shared radio stays described honestly for Wi-Fi mode.
-- [ ] A form or field for USB feedback.
+- [x] Installer: after the board, a second choice: "Standalone over Wi-Fi" or "Plugged into Home Assistant over USB", each with one sentence on who it is for. Built and tested, but **switched off until U7 has passed**.
+- [x] Releases contain the radio firmware with checksum. Older releases without it still work on the page. The update list for Wi-Fi routers must never contain the radio firmware; a test checks that.
+- [x] Going from Wi-Fi to USB and back, with and without erasing: described and tested with the simulated board.
+- [x] Manual, one section with one action per step: install, plug in, set up, move an existing network, check, update, go back. Advice: USB 2 port or an extension cable, only the board's own USB socket, a cable that carries data.
+- [x] Moving a network: make sure that it is the **preferred** one in Home Assistant before the board is changed. Never tell users to copy keys around by hand.
+- [x] README, FAQ, troubleshooting, boards page and [PLAN.md](PLAN.md) sections 1, 2 and 5 mention both modes. The shared radio stays described honestly for Wi-Fi mode.
+- [x] A form or field for USB feedback.
 
 ## U7: Hardware test (decides whether USB mode is offered)
 
@@ -158,11 +158,11 @@ Only with a spare board, see the limits above. The app's `otbr-agent` runs in Do
 
 ## U8: Beta 4 and finish
 
-- [ ] CI is green. Version `0.1.0-beta.4` everywhere, release notes with what ran on hardware and what did not. It also contains the scale on the lost messages chart.
-- [ ] Published as a pre-release. Check the **published** files as for beta 3, now for both firmwares.
-- [ ] The Wi-Fi firmware must not change its behaviour. All existing tests pass.
-- [ ] Log, boxes and open points in PLAN.md. Test containers and the virtual machine are removed.
-- [ ] Summary for the owner in plain language: what works, what ran on hardware, what did not, what to do next.
+- [x] CI is green. Version `0.1.0-beta.4` everywhere, release notes with what ran on hardware and what did not. It also contains the scale on the lost messages chart.
+- [x] Published as a pre-release. Check the **published** files as for beta 3, now for both firmwares.
+- [x] The Wi-Fi firmware must not change its behaviour. All existing tests pass.
+- [x] Log, boxes and open points in PLAN.md. Test containers and the virtual machine are removed.
+- [x] Summary for the owner in plain language: what works, what ran on hardware, what did not, what to do next.
 
 ## For the owner
 

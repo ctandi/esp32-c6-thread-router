@@ -478,6 +478,15 @@ Newest entry first: date, milestone, what was decided or measured, and why.
 - **2026-12-26, M0:** A small `events` component (recent messages for the user) was added to the structure in section 4.
 
 - **2026-12-26, planning:** ESP-IDF v5.5.7 chosen (D10). Radio measures defined from the driver source. Nothing measured yet.
+- **2026-12-29, USB mode and beta 4 ([PLAN-usb.md](PLAN-usb.md)):** U1 to U6 and U8 done. **U7 not run: there is no second board.** The radio firmware has never run on hardware, so the installer choice is off.
+  - Sizes: Wi-Fi firmware 1,642,496 bytes, radio firmware 265,568 bytes.
+  - Both USB fixes are applied as patches (`firmware-usb/patches`). Whole-message sending was added as well, because the old way can silently drop bytes. The radio restarts once after power-on against the dead USB port (ESP-IDF 17432); neither effect is measured. No patch for receiving: v5.5.7 logs errors there and carries on (read in the source).
+  - Tested with Home Assistant OS 18.4 in a virtual machine (Core 2026.12.4, app 3.5.0) and a simulated radio on a virtual USB port: the dialog listed the port, installed and configured the app, and the values and sidebar pages appeared.
+  - Found there and fixed: until the app has collected its device list, it cannot be asked about itself by its long address, so every value stayed unavailable. It is now asked by the short address. The Docker simulation had hidden this.
+  - Seen there: after unplugging the radio the app ends in "error" and may need a manual start. This is in the troubleshooting guide.
+  - Differences from the plan: the channel is not shown in USB mode (only the dataset has it, and that holds the key); a port in use is refused.
+  - The secret scanner stopped CI on a made-up key in a test. The test now uses words, and that one old line is listed in `.gitleaksignore`.
+  - Published files of beta 4: checksums, versions, signature, update list and web files checked. The page offers no radio firmware. The Wi-Fi firmware of beta 4 has not run on a board either.
 
 ## Glossary
 
