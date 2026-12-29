@@ -118,6 +118,27 @@ async def test_app_too_old(hass: HomeAssistant, aioclient_mock: AiohttpClientMoc
     assert "too old" in str(entry.runtime_data.last_exception)
 
 
+async def test_still_joining(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    app(aioclient_mock)
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{URL}/node", json=fixture("node") | {"state": "detached", "rloc16": "0xfffe"})
+    aioclient_mock.get(f"{URL}/node/coprocessor/version", json=OURS)
+    aioclient_mock.get(VERSIONS_URL, json={})
+    await set_up(hass)
+    assert hass.states.get("sensor.thread_radio_health").state == "Poor"
+    assert hass.states.get("sensor.thread_radio_health_reason").state == "Still joining the Thread network."
+    assert hass.states.get("sensor.thread_radio_thread_frames_sent").state == "unknown"
+    assert not [call for call in aioclient_mock.mock_calls if call[0] == "POST"]
+
+
+async def test_asks_itself_by_the_short_address(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    app(aioclient_mock)
+    await set_up(hass)
+    asked = [call[2]["data"][0]["attributes"] for call in aioclient_mock.mock_calls if call[0] == "POST"]
+    own = [a for a in asked if a.get("destination") == fixture("node")["rloc16"]]
+    assert own and own[0]["destinationType"] == "rloc"
+
+
 async def test_counters_that_start_again(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
     app(aioclient_mock)
     entry = await set_up(hass)

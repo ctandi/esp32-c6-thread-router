@@ -87,10 +87,17 @@ class OtbrApi:
                 return status
         return "stopped"
 
-    async def ask(self, address: str) -> bool:
-        """Ask one router for a new report. Never used for sleeping devices."""
-        return await self._run("getNetworkDiagnosticTask",
-                               {"destination": address, "types": TYPES, "timeout": 10}) == "completed"
+    async def ask(self, address: str, short: bool = False) -> bool:
+        """Ask one router for a new report. Never used for sleeping devices.
+
+        short: address is the short Thread address (rloc16). The border router has to be
+        asked about itself that way: by its long address the app only finds it after it
+        has collected the device list, which it cannot do while it is still joining.
+        """
+        attributes: dict[str, Any] = {"destination": address, "types": TYPES, "timeout": 10}
+        if short:
+            attributes["destinationType"] = "rloc"
+        return await self._run("getNetworkDiagnosticTask", attributes) == "completed"
 
     async def refresh_devices(self) -> None:
         """Ask all routers who is there. They answer for their sleeping children."""

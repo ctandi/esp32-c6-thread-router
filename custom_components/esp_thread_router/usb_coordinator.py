@@ -30,6 +30,7 @@ from .otbr_api import OtbrApi
 _LOGGER = logging.getLogger(__name__)
 
 FULL_EVERY_S = 900
+ATTACHED = ("leader", "router", "child")
 # A sleeping device may miss a round or two without being gone.
 GONE_AFTER = 3
 NAME = "Thread radio"
@@ -117,18 +118,45 @@ class UsbCoordinator(DataUpdateCoordinator[UsbData]):
         node = await self.api.node()
         own = node["extAddress"]
         version_text = await self.api.radio_version()
+        if node.get("state") not in ATTACHED:
+            # Nothing can be asked and nothing is measured until Thread runs.
+            return self._not_attached(node, version_text)
         now = time.monotonic()
         if self._full_wanted or now - self._full_at >= FULL_EVERY_S:
             self._full_wanted = False
             self._full_at = now
             await self._ask_routers(own)
-        await self.api.ask(own)
+        if not await self.api.ask(str(node.get("rloc16")), short=True):
+            raise RouterError("The border router did not report about itself")
         reports = analysis.newest_by_address(await self.api.diagnostics())
         report = reports.get(own)
         if report is None:
             raise RouterError("The border router sent no report about itself")
         known = analysis.names(devices := await self.api.devices())
         return self._build(node, version_text, report, self._recent(reports, report), known, devices)
+
+    def _not_attached(self, node: dict[str, Any], version_text: str) -> UsbData:
+        role = str(node.get("state") or "")
+        level, reason = analysis.health(role, None, 0, 0)
+        self._events_for(role, [])
+        self._full_at = 0.0  # look around as soon as it has joined
+        values = {"health": level, "health_reason": reason, "thread_role": role,
+                  "thread_network_name": node.get("networkName") or ""}
+        return self._data(node, version_text, role, values)
+
+    @staticmethod
+    def _data(node: dict[str, Any], version_text: str, role: str, values: dict[str, Any],
+              **pages: Any) -> UsbData:
+        has_network = role not in ("disabled", "")
+        return UsbData(
+            status={"mode": "usb", "name": NAME, "version": radio_version(version_text),
+                    "radio_version_text": version_text, "has_network": has_network, "values": values},
+            thread={"mode": "usb", "available": True, "has_network": has_network, "enabled": role != "disabled",
+                    "role": role, "network_name": node.get("networkName") or "",
+                    "ext_pan_id": node.get("extPanId") or "", "address": node.get("extAddress"),
+                    "pending_change": False},
+            **pages,
+        )
 
     async def _ask_routers(self, own: str) -> None:
         try:
@@ -194,23 +222,14 @@ class UsbCoordinator(DataUpdateCoordinator[UsbData]):
             "routed_in_packets": current.routed_in,
             "routed_out_packets": current.routed_out,
         }
-        version = radio_version(version_text)
         hosts = [
             {"name": (item.get("attributes") or {}).get("hostname"),
              "ip": (item.get("attributes") or {}).get("omrIpv6Address")}
             for item in devices.get("data") or []
             if (item.get("attributes") or {}).get("hostname")
         ]
-        return UsbData(
-            status={"mode": "usb", "name": NAME, "version": version, "radio_version_text": version_text,
-                    "has_network": role not in ("disabled", ""), "values": values},
-            devices={"neighbors": neighbors, "hosts": hosts},
-            topology=topology,
-            thread={"mode": "usb", "available": True, "has_network": role not in ("disabled", ""),
-                    "enabled": role != "disabled", "role": role, "network_name": node.get("networkName") or "",
-                    "ext_pan_id": node.get("extPanId") or "", "address": node.get("extAddress"),
-                    "pending_change": False},
-        )
+        return self._data(node, version_text, role, values,
+                          devices={"neighbors": neighbors, "hosts": hosts}, topology=topology)
 
     def _events_for(self, role: str, neighbors: list[dict[str, Any]]) -> None:
         if self._role is not None and role != self._role:
