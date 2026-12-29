@@ -45,10 +45,13 @@ tbody:last-child tr:last-child > * { border-bottom: 1px solid var(--rule); }
 .num { text-align: right; white-space: nowrap; }
 th.num:last-child, td.num:last-child { padding-right: 0; }
 .scroll { overflow-x: auto; }
-svg { display: block; width: 100%; height: 120px; margin-top: 8px; }
+.plot { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; margin-top: 14px; }
+.scale { display: flex; flex-direction: column; justify-content: space-between; margin: -9px 0; font-size: 13px; line-height: 18px;
+  text-align: right; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+svg { display: block; width: 100%; height: 120px; }
 .bars rect { fill: var(--accent); } .bars .hi { fill: var(--warn); }
 .grid line { stroke: var(--rule); }
-.axis { display: flex; justify-content: space-between; margin-top: 4px; font-size: 13px; color: var(--muted); }
+.axis { grid-column: 2; display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
 button { font: inherit; padding: 6px 14px; border: 1px solid var(--accent); border-radius: 3px; background: var(--bg); color: var(--accent); cursor: pointer; }
 button:hover { background: var(--accent); color: var(--bg); }
 .action { margin-top: 14px; }
@@ -81,7 +84,9 @@ button:hover { background: var(--accent); color: var(--bg); }
     <p class="action"><button type="button">Run radio test</button></p>
 
     <section aria-labelledby="loss">
-      <h2 id="loss">Lost messages, last 24 hours</h2>
+      <h2 id="loss">Lost messages per hour, last 24 hours</h2>
+      <div class="plot">
+      <div class="scale" aria-hidden="true"><span>6 %</span><span>3 %</span><span>0 %</span></div>
       <svg viewBox="0 0 960 120" preserveAspectRatio="none" role="img" aria-label="Lost messages per hour. Mostly below 1 percent, with a peak of 6 percent four hours ago.">
         <g class="grid"><line x1="0" x2="960" y1="119.5" y2="119.5"/><line x1="0" x2="960" y1="60" y2="60"/><line x1="0" x2="960" y1=".5" y2=".5"/></g>
         <g class="bars">
@@ -94,7 +99,8 @@ button:hover { background: var(--accent); color: var(--bg); }
         </g>
       </svg>
       <div class="axis"><span>24 h ago</span><span>18 h</span><span>12 h</span><span>6 h</span><span>now</span></div>
-      <p class="note">Full height is 6 %. Amber marks hours above 3 %.</p>
+      </div>
+      <p class="note">Share of messages the router could not deliver. Amber marks hours above 3 %.</p>
     </section>
 
     <div class="cols">

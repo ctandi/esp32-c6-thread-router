@@ -33,18 +33,21 @@ function deviceTable(list) {
 
 function lossChart(hours) {
   if (!hours.length) return h('p', { class: 'note' }, T.overview.lossNone);
-  const max = Math.max(6, Math.ceil(Math.max(...hours.map((x) => x.lost))));
+  // Even, so that the middle line is a whole number too.
+  const max = Math.max(6, 2 * Math.ceil(Math.max(...hours.map((x) => x.lost)) / 2));
   const bars = hours.map((x, i) => {
     const height = Math.max(x.lost > 0 ? 2 : 0, (x.lost / max) * 119);
     return h('svg:rect', { x: (24 - hours.length + i) * 40 + 4, y: 119 - height, width: 32, height,
       class: x.lost > 3 ? 'hi' : null });
   });
   return [
-    h('svg:svg', { class: 'chart', viewBox: '0 0 960 120', preserveAspectRatio: 'none', role: 'img',
-      'aria-label': T.overview.lossLabel(hours.length, max) },
-    [0.5, 60, 119.5].map((y) => h('svg:line', { x1: 0, x2: 960, y1: y, y2: y })), bars),
-    h('div', { class: 'axis' }, [24, 18, 12, 6].map((n) => h('span', {}, T.overview.agoHours(n))), h('span', {}, T.overview.now)),
-    h('p', { class: 'note' }, T.overview.lossScale(max)),
+    h('div', { class: 'plot' },
+      h('div', { class: 'scale', 'aria-hidden': 'true' }, [max, max / 2, 0].map((n) => h('span', {}, n + ' %'))),
+      h('svg:svg', { class: 'chart', viewBox: '0 0 960 120', preserveAspectRatio: 'none', role: 'img',
+        'aria-label': T.overview.lossLabel(hours.length, max) },
+      [0.5, 60, 119.5].map((y) => h('svg:line', { x1: 0, x2: 960, y1: y, y2: y })), bars),
+      h('div', { class: 'axis' }, [24, 18, 12, 6].map((n) => h('span', {}, T.overview.agoHours(n))), h('span', {}, T.overview.now))),
+    h('p', { class: 'note' }, T.overview.lossNote),
   ];
 }
 
