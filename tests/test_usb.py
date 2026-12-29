@@ -26,7 +26,7 @@ FIXTURES = Path(__file__).parent / "fixtures" / "otbr"
 URL = "http://core-openthread-border-router:8081"
 OURS = "etr-radio-0.1.0-beta.4/0123abc; esp32c6; Dec 29 2026 12:00:00"
 # What the app would answer if anyone asked for the network's keys. Nobody may.
-NETWORK_KEY = "00112233445566778899aabbccddeeff"
+NETWORK_KEY = "not-a-real-network-key-do-not-show-me"
 USB_ENTITIES = [e for e in ENTITIES if "usb" in e[-1]]
 BY_ID = "/dev/serial/by-id/usb-Espressif_USB_JTAG_serial_debug_unit_0-if00"
 

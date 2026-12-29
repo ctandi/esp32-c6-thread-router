@@ -1,0 +1,5 @@
+# Findings that were looked at and are not secrets. One line per finding, never a whole file.
+
+# A made-up counting sequence (00112233...) that an early version of the USB tests used to
+# check that no network key is ever read. It only exists in that commit.
+f5cf1fa904af321a1b2ea54323cfa27a07935bd6:tests/test_usb.py:generic-api-key:29
