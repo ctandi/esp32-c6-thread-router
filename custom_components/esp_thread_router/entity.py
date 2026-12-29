@@ -8,14 +8,15 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, MANUFACTURER
 from .coordinator import RouterCoordinator
+from .usb_coordinator import UsbCoordinator
 
 
-class RouterEntity(CoordinatorEntity[RouterCoordinator]):
+class RouterEntity(CoordinatorEntity[RouterCoordinator | UsbCoordinator]):
     """Belongs to the router's device."""
 
     _attr_has_entity_name = True
 
-    def __init__(self, coordinator: RouterCoordinator, key: str) -> None:
+    def __init__(self, coordinator: RouterCoordinator | UsbCoordinator, key: str) -> None:
         """One value of one router."""
         super().__init__(coordinator)
         entry = coordinator.config_entry
@@ -25,7 +26,7 @@ class RouterEntity(CoordinatorEntity[RouterCoordinator]):
             identifiers={(DOMAIN, entry.unique_id)},
             name=status.get("name") or entry.title,
             manufacturer=MANUFACTURER,
-            model="ESP32-C6 Thread border router",
+            model=coordinator.model,
             sw_version=status.get("version"),
-            configuration_url=coordinator.api.url,
+            configuration_url=coordinator.configuration_url,
         )

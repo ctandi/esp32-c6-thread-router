@@ -138,7 +138,8 @@ def test_owner(url, password):
     status = owner.api("POST", "restart", headers={"X-CSRF-Token": "0" * 32})[0]
     check(status == 403, f"a wrong CSRF value gave {status}, expected 403")
 
-    keys = {e["key"] for e in yaml.safe_load((ROOT / "shared/entities.yaml").read_text(encoding="utf-8"))}
+    entities = yaml.safe_load((ROOT / "shared/entities.yaml").read_text(encoding="utf-8"))
+    keys = {e["key"] for e in entities if "wifi" in e.get("modes", ["wifi"])}  # not the USB-only ones
     status, body, _ = owner.api("GET", "status")
     check(status == 200 and set(body["values"]) == keys, f"status carries every entity ({status})")
     for name, member in (("history", "hours"), ("devices", "neighbors"), ("events", "events"),

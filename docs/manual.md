@@ -97,7 +97,7 @@ Press the button above, or do it step by step:
 2. Press **Add from link** at the top right, enter `https://github.com/ctandi/esp32-c6-thread-router` and press **Add**. If asked for the type, choose **Integration**. If asked to connect GitHub, follow the steps shown.
 3. While the project has only beta versions: open the menu on the repository's page and choose **Include pre-releases**. Without this, Home Assistant offers an "update" after every change to the source code, shown as a string of letters and numbers.
 4. Press **Install**. Restart Home Assistant if it asks, under Settings, System, Repairs.
-5. Open Settings, Devices & services. The router appears under **Discovered**. If it does not, choose **Add integration**, "ESP Thread Router", and enter the router's address.
+5. Open Settings, Devices & services. The router appears under **Discovered**. If it does not, choose **Add integration**, "ESP Thread Router", then **Router in my Wi-Fi**, and enter the router's address.
 6. Enter the router's admin password. Home Assistant uses it once to create its own access key and does not keep it.
 
 On an older Home Assistant, add the repository to [HACS](https://hacs.xyz) as a custom repository of the type "Integration".

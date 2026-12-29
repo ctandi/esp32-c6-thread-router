@@ -26,7 +26,7 @@ async def test_entities(hass: HomeAssistant, router) -> None:
     entry = await set_up(hass)
     registry = er.async_get(hass)
     entities = er.async_entries_for_config_entry(registry, entry.entry_id)
-    assert len(entities) == len(ENTITIES) + 1
+    assert len(entities) == len([e for e in ENTITIES if "wifi" in e[-1]]) + 1
     assert hass.states.get("sensor.thread_router_health").state == "Good"
     assert hass.states.get("sensor.thread_router_lost_thread_messages").state == "0.3"
     update = hass.states.get("update.thread_router_firmware")

@@ -1,15 +1,29 @@
 {
   "domain": "esp_thread_router",
   "name": "ESP Thread Router",
-  "categories": ["computers_network.routers_network", "hubs_protocols.wireless_protocols", "diy_makers.boards_hardware"],
-  "codeowners": ["@ctandi"],
+  "after_dependencies": [
+    "hassio",
+    "usb"
+  ],
+  "categories": [
+    "computers_network.routers_network",
+    "hubs_protocols.wireless_protocols",
+    "diy_makers.boards_hardware"
+  ],
+  "codeowners": [
+    "@ctandi"
+  ],
   "config_flow": true,
-  "connectivity": ["network"],
+  "connectivity": [
+    "network"
+  ],
   "documentation": "https://github.com/ctandi/esp32-c6-thread-router",
   "integration_type": "device",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/ctandi/esp32-c6-thread-router/issues",
   "requirements": [],
   "version": "0.1.0-beta.3",
-  "zeroconf": ["_esp-thread-router._tcp.local."]
+  "zeroconf": [
+    "_esp-thread-router._tcp.local."
+  ]
 }

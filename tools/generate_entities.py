@@ -20,7 +20,12 @@ def c_string(value):
     return json.dumps(value or "", ensure_ascii=False)
 
 
+def modes(e):
+    return e.get("modes", ["wifi"])
+
+
 def firmware(entities):
+    entities = [e for e in entities if "wifi" in modes(e)]
     lines = ["// SPDX-License-Identifier: MPL-2.0", f"// {NOTE}", "#pragma once", "",
              "// X(id, key, name, is_text, unit, device_class, state_class, main, off_by_default)",
              "#define ENTITY_LIST(X) \\"]
@@ -34,18 +39,19 @@ def firmware(entities):
 
 
 def integration(entities):
-    lines = [f'"""{NOTE}"""', "", "# key, name, is_text, unit, device_class, state_class, main, off_by_default",
+    lines = [f'"""{NOTE}"""', "", "# key, name, is_text, unit, device_class, state_class, main, off_by_default, modes",
              "ENTITIES = ("]
     for e in entities:
         row = (e["key"], e["name"], e["kind"] == "text", e.get("unit"), e.get("class"), e.get("state"),
-               e.get("main", False), e.get("off", False))
+               e.get("main", False), e.get("off", False), tuple(modes(e)))
         lines.append(f"    {row!r},")
     lines.append(")")
     return "\n".join(lines) + "\n"
 
 
 def web(entities):
-    rows = [{"key": e["key"], "name": e["name"], "unit": e.get("unit", ""), "help": e["help"]} for e in entities]
+    rows = [{"key": e["key"], "name": e["name"], "unit": e.get("unit", ""), "modes": modes(e), "help": e["help"]}
+            for e in entities]
     body = ",\n".join("  " + json.dumps(row, ensure_ascii=False) for row in rows)
     return f"// SPDX-License-Identifier: MPL-2.0\n// {NOTE}\nconst ENTITIES = [\n{body}\n];\n"
 
@@ -54,9 +60,12 @@ def documentation(entities):
     lines = ["# Values the router reports", "", f"<!-- {NOTE} -->", "",
              "The web interface, the local API, MQTT and the Home Assistant integration all show these values.",
              "Percentages are measured over the last five minutes.", "",
-             "| Name | Key | Unit | Meaning |", "|---|---|---|---|"]
+             "**Mode:** where the value exists. Wi-Fi is the standalone router; USB is the board as a radio with",
+             "Home Assistant's OpenThread Border Router app, where only the integration shows values.", "",
+             "| Name | Key | Unit | Mode | Meaning |", "|---|---|---|---|---|"]
     for e in entities:
-        lines.append(f"| {e['name']} | `{e['key']}` | {e.get('unit', '')} | {e['help']} |")
+        where = " and ".join({"wifi": "Wi-Fi", "usb": "USB"}[m] for m in modes(e))
+        lines.append(f"| {e['name']} | `{e['key']}` | {e.get('unit', '')} | {where} | {e['help']} |")
     return "\n".join(lines) + "\n"
 
 

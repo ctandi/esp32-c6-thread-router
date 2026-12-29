@@ -36,10 +36,17 @@ class RouterData:
 class RouterCoordinator(DataUpdateCoordinator[RouterData]):
     """Holds the latest answers of one router."""
 
+    model = "ESP32-C6 Thread border router"
+
     def __init__(self, hass: HomeAssistant, entry: RouterConfigEntry, api: RouterApi) -> None:
         """Poll the given router."""
         super().__init__(hass, _LOGGER, config_entry=entry, name=DOMAIN, update_interval=UPDATE_INTERVAL)
         self.api = api
+
+    @property
+    def configuration_url(self) -> str:
+        """The router's web page."""
+        return self.api.url
 
     async def _async_update_data(self) -> RouterData:
         try:

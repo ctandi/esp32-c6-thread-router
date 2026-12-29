@@ -11,8 +11,11 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .api import RouterError
+from .const import CONF_MODE, MODE_USB, WEB_PAGE
 from .coordinator import RouterConfigEntry, RouterCoordinator
 from .entity import RouterEntity
+from .releases import RadioReleases, newest
+from .usb_coordinator import UsbCoordinator
 
 RELEASES = "https://github.com/ctandi/esp32-c6-thread-router/releases"
 
@@ -21,7 +24,10 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: RouterConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
     """Create the update entity."""
-    async_add_entities([RouterUpdate(entry.runtime_data)])
+    if entry.data.get(CONF_MODE) == MODE_USB:
+        async_add_entities([RadioUpdate(entry.runtime_data, RadioReleases(hass))])
+    else:
+        async_add_entities([RouterUpdate(entry.runtime_data)])
 
 
 class RouterUpdate(RouterEntity, UpdateEntity):
@@ -72,3 +78,39 @@ class RouterUpdate(RouterEntity, UpdateEntity):
         except RouterError as error:
             raise HomeAssistantError(f"The router did not start the update: {error}") from error
         await self.coordinator.async_request_refresh()
+
+
+class RadioUpdate(RouterEntity, UpdateEntity):
+    """The radio firmware in USB mode. Nothing can be installed from here."""
+
+    _attr_device_class = UpdateDeviceClass.FIRMWARE
+    _attr_name = "Radio firmware"
+    _attr_release_url = WEB_PAGE
+    _attr_release_summary = (
+        "To install it, plug the board into a computer and use the web installer. "
+        "Home Assistant cannot install it."
+    )
+
+    def __init__(self, coordinator: UsbCoordinator, releases: RadioReleases) -> None:
+        """One per radio."""
+        super().__init__(coordinator, "radio_firmware")
+        self._releases = releases
+
+    async def async_added_to_hass(self) -> None:
+        """Only an enabled entity gets here, so only then is the web page asked."""
+        await super().async_added_to_hass()
+        self.async_on_remove(self._releases.async_add_listener(self.async_write_ha_state))
+        self.coordinator.config_entry.async_create_background_task(
+            self.hass, self._releases.async_refresh(), "radio firmware versions"
+        )
+
+    @property
+    def installed_version(self) -> str | None:
+        """What the app reports about the radio."""
+        return self.coordinator.data.status.get("version")
+
+    @property
+    def latest_version(self) -> str | None:
+        """The newest on the web page; the installed one if there is nothing newer."""
+        installed = self.installed_version
+        return newest(self._releases.data, installed) if installed else None

@@ -3,22 +3,36 @@
 
 The Thread network itself is handled by Home Assistant's own "OpenThread Border
 Router" integration. This one only adds what that one does not show.
+
+It knows two kinds of router: one that runs by itself in the Wi-Fi network, and a
+board plugged into Home Assistant over USB as the radio of the border router app.
 """
 
 from __future__ import annotations
 
-from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN, Platform
+from homeassistant.const import CONF_HOST, CONF_PORT, CONF_TOKEN, CONF_URL, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import RouterApi
+from .const import CONF_MODE, MODE_USB
 from .coordinator import RouterConfigEntry, RouterCoordinator
+from .otbr_api import OtbrApi
+from .usb_coordinator import UsbCoordinator
 
 PLATFORMS = [Platform.SENSOR, Platform.UPDATE]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: RouterConfigEntry) -> bool:
     """Set up one router."""
+    if entry.data.get(CONF_MODE) == MODE_USB:
+        usb = UsbCoordinator(hass, entry, OtbrApi(async_get_clientsession(hass), entry.data[CONF_URL]))
+        await usb.async_load()
+        # Also when the app is stopped: the entities then show "unavailable" instead of missing.
+        await usb.async_refresh()
+        entry.runtime_data = usb
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+        return True
     api = RouterApi(
         async_get_clientsession(hass), entry.data[CONF_HOST], entry.data[CONF_PORT], entry.data[CONF_TOKEN]
     )

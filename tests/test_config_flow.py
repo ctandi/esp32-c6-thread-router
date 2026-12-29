@@ -25,12 +25,19 @@ async def start(hass: HomeAssistant, source: str, data=None):
     return await hass.config_entries.flow.async_init(DOMAIN, context={"source": source}, data=data)
 
 
+async def by_address(hass: HomeAssistant):
+    """"Add integration", then the choice "Router in my Wi-Fi"."""
+    result = await start(hass, SOURCE_USER)
+    assert result["type"] is FlowResultType.MENU
+    return await next_step(hass, result, {"next_step_id": "wifi"})
+
+
 async def next_step(hass: HomeAssistant, result, data):
     return await hass.config_entries.flow.async_configure(result["flow_id"], data)
 
 
 async def test_by_address(hass: HomeAssistant, router) -> None:
-    result = await start(hass, SOURCE_USER)
+    result = await by_address(hass)
     result = await next_step(hass, result, {"host": "http://thread-router-b2c3.local/", "port": 80})
     assert result["step_id"] == "password"
     result = await next_step(hass, result, {"password": "right password"})
@@ -71,7 +78,7 @@ async def test_stranger_with_a_known_id(hass: HomeAssistant, router) -> None:
      (NoPasswordYet, "no_password_yet"), (RouterError, "cannot_connect")],
 )
 async def test_password_problems(hass: HomeAssistant, router, error, shown) -> None:
-    result = await start(hass, SOURCE_USER)
+    result = await by_address(hass)
     result = await next_step(hass, result, {"host": "192.0.2.10", "port": 80})
     router["create_token"].side_effect = error
     result = await next_step(hass, result, {"password": "some password"})
@@ -84,7 +91,7 @@ async def test_password_problems(hass: HomeAssistant, router, error, shown) -> N
 @pytest.mark.parametrize(("error", "shown"), [(RouterError, "cannot_connect"), (NotARouter, "not_a_router")])
 async def test_wrong_address(hass: HomeAssistant, router, error, shown) -> None:
     router["info"].side_effect = error
-    result = await start(hass, SOURCE_USER)
+    result = await by_address(hass)
     result = await next_step(hass, result, {"host": "192.0.2.10", "port": 80})
     assert result["errors"] == {"base": shown}
 

@@ -109,7 +109,7 @@ class Router:
                 self.settings["radio_mode"]],
             "radio_priority": "Prefer Thread" if fair else "Balanced",
         }
-        missing = {e["key"] for e in ENTITIES} ^ set(values)
+        missing = {e["key"] for e in ENTITIES if "wifi" in e.get("modes", ["wifi"])} ^ set(values)
         if missing:
             raise RuntimeError(f"mock values differ from shared/entities.yaml: {missing}")
         return values

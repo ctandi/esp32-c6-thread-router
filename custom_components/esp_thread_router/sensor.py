@@ -8,6 +8,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import CONF_MODE, MODE_WIFI
 from .coordinator import RouterConfigEntry, RouterCoordinator
 from .entities import ENTITIES
 from .entity import RouterEntity
@@ -17,7 +18,10 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: RouterConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
     """Create the sensors."""
-    async_add_entities(RouterSensor(entry.runtime_data, *description) for description in ENTITIES)
+    mode = entry.data.get(CONF_MODE, MODE_WIFI)
+    async_add_entities(
+        RouterSensor(entry.runtime_data, *description[:-1]) for description in ENTITIES if mode in description[-1]
+    )
 
 
 class RouterSensor(RouterEntity, SensorEntity):

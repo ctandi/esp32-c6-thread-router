@@ -4,10 +4,13 @@
     "step": {
       "user": {
         "title": "Add a Thread router",
-        "description": "Enter the address of your ESP Thread Router, for example thread-router-1a2b.local or its IP address.",
-        "data": {
-          "host": "Address",
-          "port": "Port"
+        "menu_options": {
+          "wifi": "Router in my Wi-Fi",
+          "radio": "Radio plugged in over USB"
+        },
+        "menu_option_descriptions": {
+          "wifi": "The board runs by itself and is reached over the network.",
+          "radio": "The board is plugged into the machine Home Assistant runs on."
         }
       },
       "password": {
@@ -23,6 +26,28 @@
         "data": {
           "password": "Admin password"
         }
+      },
+      "wifi": {
+        "title": "Add a router in your Wi-Fi",
+        "description": "Enter the address of your ESP Thread Router, for example thread-router-1a2b.local or its IP address.",
+        "data": {
+          "host": "Address",
+          "port": "Port"
+        }
+      },
+      "port": {
+        "title": "Choose the port of the radio",
+        "description": "Which port is the board plugged into? Home Assistant then installs the OpenThread Border Router app if it is missing, sets it to this port and starts it. This can take a few minutes. A port that another integration uses cannot be chosen.",
+        "data": {
+          "device": "Port"
+        }
+      },
+      "address": {
+        "title": "Address of your border router",
+        "description": "This Home Assistant has no apps. Run the OpenThread Border Router yourself with the radio on its USB port, then enter the address of its REST API.",
+        "data": {
+          "url": "Address"
+        }
       }
     },
     "error": {
@@ -30,14 +55,32 @@
       "invalid_auth": "Wrong password.",
       "too_many_attempts": "Too many wrong passwords. Wait a few minutes and try again.",
       "not_a_router": "Something answered at this address, but it is not an ESP Thread Router.",
-      "no_password_yet": "The router has no admin password yet. Open its web page, set one, then come back."
+      "no_password_yet": "The router has no admin password yet. Open its web page, set one, then come back.",
+      "port_in_use": "Another integration uses this port. Choosing it would break that integration.",
+      "port_gone": "This port is not there any more. Check the cable and choose again.",
+      "other_radio": "This border router does not use the radio firmware of this project.",
+      "too_old": "This border router is too old to report diagnostics. Update it.",
+      "cannot_connect_app": "No border router answered at this address."
     },
     "abort": {
       "already_configured": "This router is already set up.",
       "already_in_progress": "Setup of this router is already open.",
       "cannot_connect": "The router did not answer.",
       "reauth_successful": "Home Assistant has access again.",
-      "wrong_router": "A different router answers at this address."
+      "wrong_router": "A different router answers at this address.",
+      "app_unknown": "Home Assistant could not ask about the OpenThread Border Router app. Try again later.",
+      "app_unavailable": "The OpenThread Border Router app is not available for this Home Assistant. It needs Home Assistant OS on a 64-bit machine.",
+      "app_busy": "The OpenThread Border Router app is being installed or updated. Try again in a few minutes.",
+      "app_too_old": "The OpenThread Border Router app is too old to report diagnostics. Update it, then try again.",
+      "app_no_answer": "The OpenThread Border Router app runs but does not answer. Look at its log, then try again.",
+      "app_in_use": "The OpenThread Border Router app is installed, has a radio set and is stopped. Nothing was changed. If it is set up for this board, start the app and add this integration again.",
+      "other_radio": "The OpenThread Border Router app already runs with another radio. Nothing was changed. Only one radio can be used. If this board should replace it, install the radio firmware from {web_page}, then choose the new port in the app's settings.",
+      "no_ports": "No serial port was found. Plug the board into the machine Home Assistant runs on, then try again.",
+      "wrong_firmware": "The app was set up, but the board on this port does not have the radio firmware. Install it from {web_page}, then add this integration again.",
+      "setup_failed": "Setting up the OpenThread Border Router app failed: {error}. Look at the app's log, then try again."
+    },
+    "progress": {
+      "install": "Setting up the OpenThread Border Router app. This can take a few minutes."
     }
   }
 }
