@@ -389,6 +389,8 @@ The plan is made to be carried out **in one run without questions**. If the run 
 
 **Done since:** more boards, beta 3 and the web pages for search engines ([PLAN-boards.md](PLAN-boards.md), which ends with its own list for the owner).
 
+**Next:** USB mode, planned in [PLAN-usb.md](PLAN-usb.md). The board becomes a Thread radio plugged into Home Assistant, as an addition to the standalone Wi-Fi mode.
+
 ### 10.4 Later
 
 1. **Ethernet** with a W5500 module, the real answer to the shared radio.
@@ -434,6 +436,10 @@ Tools read them directly. Their content is never printed, logged or committed.
 
 Newest entry first: date, milestone, what was decided or measured, and why.
 
+- **2026-12-29, chart scale and USB mode planned ([PLAN-usb.md](PLAN-usb.md)):**
+  - The lost messages chart had no scale. It now shows percent on the left, and its height is at least 6 %, so that small losses do not look dramatic. Checked in the browser tests in both sizes and colour schemes. It reaches routers with the next version.
+  - Interim reading of the 7-day run after 49.8 hours: no restart, 1 Wi-Fi reconnect, lowest free memory 87,748 bytes, lost messages 0.0 %, **interrupted by own Wi-Fi 29 %**, channel busy 7 %. There was too little Thread traffic to judge losses.
+  - That share is the reason for a USB mode without Wi-Fi on the chip. Espressif's fix for the known USB faults is in `release/v5.5` since 2026-12-24, but not in v5.5.7.
 - **2026-12-27, more boards, beta 3 and search engines ([PLAN-boards.md](PLAN-boards.md)):**
   - **Boards:** 19 named boards and "other board", from one list (`shared/boards.yaml`). Pins come from the makers' schematics or two independent sources; all 49 source links answered. Elegoo's source repository could not be confirmed as Elegoo's on their own site. For the "SuperMini", USB and flash size rest on one source (the Arduino variant), and its light is not used. Left out: Soldered NULA Mini (USB through a serial chip) and boards not checked yet.
   - **Not as planned:** the list has no button field, because BOOT is on GPIO 9 on every board checked. A factory reset now keeps the board choice, so that a XIAO updated over the network does not turn into "other board". The XIAO must be chosen by name, because without it the antenna switch stays off.
