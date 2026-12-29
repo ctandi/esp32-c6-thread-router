@@ -8,6 +8,7 @@ For version 0.1.0-beta.3. This is a test version.
 - [The web pages](#the-web-pages)
 - [Home Assistant](#home-assistant)
 - [MQTT](#mqtt)
+- [Plugged into Home Assistant over USB](#plugged-into-home-assistant-over-usb)
 - [Other programs](#other-programs)
 - [Updates](#updates)
 - [One radio for Wi-Fi and Thread](#one-radio-for-wi-fi-and-thread)
@@ -120,6 +121,68 @@ Open **Settings**, MQTT: switch it on and enter the broker address, for example 
 Home Assistant finds these by itself. Once the integration above is set up, the router stops announcing itself to Home Assistant over MQTT, so nothing shows up twice. The topics above stay filled for other programs.
 
 If you remove the integration and want Home Assistant to use MQTT again, also press **Remove access** on the router under Settings, "Home Assistant integration". To have both at once, switch on "Announce to Home Assistant even though the integration is set up" in the MQTT settings.
+
+## Plugged into Home Assistant over USB
+
+> **In preparation.** This has been tested with a simulated board and a test installation of Home Assistant, **not yet on a real board**. The web installer offers it only after a 24-hour test on real hardware has passed. Until then these steps do not work from the installer.
+
+There are two ways to use the board:
+
+| | Standalone over Wi-Fi | Plugged into Home Assistant over USB |
+|---|---|---|
+| What the board does | runs the whole border router | is only the Thread radio |
+| Where the border router runs | on the board | in Home Assistant's "OpenThread Border Router" app |
+| Where it can be | anywhere with power and Wi-Fi | next to the Home Assistant machine |
+| The one radio | shared between Wi-Fi and Thread | only used for Thread |
+| When Home Assistant restarts | Thread keeps running | Thread pauses |
+| Radio updates | from the router or Home Assistant | with the web installer on a computer |
+| Works with | any smart home system | Home Assistant |
+
+Over USB, Wi-Fi no longer interrupts Thread. How much fewer messages get lost in a real home has not been measured yet.
+
+You need Home Assistant OS on a 64-bit machine, for example a Raspberry Pi 4 or 5, and a board whose USB socket is connected to the chip itself.
+
+### Set it up
+
+1. Install the ESP Thread Router integration, as described in [part 2](#2-diagnostics-and-updates-optional) (steps 1 to 4).
+2. If you want to **keep your Thread network**: open Settings, Devices & services, Thread, and check that your network is the **preferred** one. Home Assistant then gives it to the new radio, and your devices stay paired. Never copy network keys around by hand.
+3. Plug the board into your computer.
+4. Open the [web installer](https://ctandi.github.io/esp32-c6-thread-router/) and choose your board.
+5. Choose **Plugged into Home Assistant over USB**.
+6. Press **Install** and leave "Erase device" empty. Your Wi-Fi settings then stay, in case you want to go back.
+7. Unplug the board from the computer.
+8. Plug it into the Home Assistant machine. Use a USB 2 socket or a short extension cable, because USB 3 sockets disturb radio reception. Use the board's own socket, labelled "USB" and not "UART", and a cable that carries data.
+9. Open Settings, Devices & services, **Add integration**, "ESP Thread Router".
+10. Choose **Radio plugged in over USB**.
+11. Choose the port of the board. It is often called "USB JTAG/serial debug unit". Home Assistant then installs the OpenThread Border Router app if it is missing, sets it up and starts it. This takes a few minutes.
+12. Open **Thread radio** in the sidebar. After a minute or two it shows the health of the network.
+
+If the app already uses another radio, for example a Zigbee and Thread stick, nothing is changed. Home Assistant can run only one radio in this app.
+
+If you run Home Assistant without apps (as a Docker container), run the OpenThread Border Router yourself with the board on its USB port. Then add the integration and enter the address of its REST API.
+
+### What you see
+
+The sidebar entry **Thread radio** has the same Overview, Devices, Network map, Thread network and Diagnostics pages as the router's web interface, for administrators only. Wi-Fi values, chip memory and temperature, repeated transmissions and the radio test are not shown, because the app does not report them. "Failed messages" is the share of messages to directly connected devices that did not get through.
+
+The light blinks slowly while it waits for Home Assistant and flashes briefly every 10 seconds when it is in use. The button does nothing in this mode.
+
+Once a day the integration looks at the project's web page for a newer radio firmware. To stop that, disable the "Radio firmware" entity.
+
+### Update the radio
+
+1. In Home Assistant, open Settings, Apps, OpenThread Border Router and press **Stop**.
+2. Unplug the board and plug it into your computer.
+3. Install from the web installer with **Plugged into Home Assistant over USB**, leaving "Erase device" empty.
+4. Plug the board back into the Home Assistant machine.
+5. Press **Start** in the app.
+
+### Go back to Wi-Fi
+
+1. Stop the OpenThread Border Router app.
+2. Plug the board into your computer.
+3. Install from the web installer with **Standalone over Wi-Fi**, leaving "Erase device" empty. Your earlier settings come back.
+4. In Home Assistant, remove the "Thread radio" entry under Settings, Devices & services, ESP Thread Router.
 
 ## Other programs
 

@@ -20,6 +20,10 @@ No. The router has its own web interface, sends its values over MQTT and has a d
 
 While the radio is busy with Wi-Fi, it cannot hear Thread. A message sent to the router in that moment is missed and has to be sent again. The router counts how often this happens and shows it, and offers a radio mode that gives Thread priority. How much that mode helps has not been measured yet. [More about the one radio](manual.md#one-radio-for-wi-fi-and-thread).
 
+## Can I plug it into Home Assistant over USB instead?
+
+That is in preparation. The board is then only the Thread radio, and Home Assistant's OpenThread Border Router app runs the network, so Wi-Fi no longer interrupts Thread. It has not yet been tested on a real board, so the web installer does not offer it. [More in the manual](manual.md#plugged-into-home-assistant-over-usb).
+
 ## How many devices can it handle?
 
 That has not been measured. Expect a small network.

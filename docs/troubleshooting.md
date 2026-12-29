@@ -53,6 +53,15 @@ The router keeps the old version. The Updates page and the event list on the Dia
 
 If the update seemed to work but the old version is back about 10 minutes later, the new one did not pass its self-test. The most common harmless reason is that your Wi-Fi was not available during those 10 minutes. Check your home network and install the update again.
 
+## Over USB: the values are unavailable
+
+USB mode is [in preparation](manual.md#plugged-into-home-assistant-over-usb).
+
+- Open Settings, Apps, OpenThread Border Router. If it is stopped, press **Start**. After unplugging the board you may have to do this by hand.
+- Check that the board is plugged in, with a cable that carries data.
+- Look at the app's log for messages about the radio.
+- Update the app if the page says it is too old.
+
 ## Report a problem
 
-Download the diagnostic file on the Diagnostics page and [open an issue](https://github.com/ctandi/esp32-c6-thread-router/issues). Say which board you use.
+Download the diagnostic file on the Diagnostics page (over USB: under Settings, Devices & services, ESP Thread Router, the three dots, Download diagnostics) and [open an issue](https://github.com/ctandi/esp32-c6-thread-router/issues). Say which board you use.

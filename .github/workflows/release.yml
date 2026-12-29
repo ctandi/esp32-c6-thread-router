@@ -53,6 +53,12 @@ jobs:
           cp firmware/build/esp-thread-router-signed.bin "dist/esp-thread-router-$version.bin"
           cp firmware/build/bootloader/bootloader.bin firmware/build/partition_table/partition-table.bin \
              firmware/build/ota_data_initial.bin dist/
+          # The radio firmware of USB mode. It shares the partition table, so that one firmware
+          # can replace the other without losing settings.
+          cmp firmware/build/partition_table/partition-table.bin firmware-usb/build/partition_table/partition-table.bin
+          cmp firmware/build/ota_data_initial.bin firmware-usb/build/ota_data_initial.bin
+          cp firmware-usb/build/bootloader/bootloader.bin dist/radio-bootloader.bin
+          cp firmware-usb/build/esp-thread-radio.bin "dist/esp-thread-radio-$version.bin"
           # The web installer offers exactly the boards this firmware knows.
           tools/generate_boards.py --release-list dist/boards.json
           (cd dist && sha256sum *.bin boards.json > SHA256SUMS)

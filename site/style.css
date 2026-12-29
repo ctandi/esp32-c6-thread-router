@@ -37,3 +37,6 @@ nav a[aria-current] { color: var(--text); font-weight: 600; }
 .doc h3 { margin: 24px 0 6px; font-size: 16px; }
 .doc table { margin: 12px 0; font-size: 15px; }
 code { font: 0.9em ui-monospace, "Cascadia Mono", Menlo, monospace; overflow-wrap: anywhere; }
+fieldset { margin: 12px 0; padding: 0; border: 0; }
+legend { padding: 0; font-weight: 600; }
+.hint { font-size: 13px; color: var(--muted); }

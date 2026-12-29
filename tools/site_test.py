@@ -63,7 +63,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def check(browser, url, label, version, screenshots, board=None):
+def check(browser, url, label, version, screenshots, board=None, usb=False):
     page = browser.new_page(viewport={"width": 900, "height": 900})
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -74,9 +74,15 @@ def check(browser, url, label, version, screenshots, board=None):
         choose_board(page, board)
     else:
         expect(page.locator("#board-row")).to_be_hidden()
+    if usb:
+        page.get_by_label("Plugged into Home Assistant over USB").check()
+        path = page.locator("#button").get_attribute("manifest")
+        if path != f"flash/beta/{board}/usb.json":
+            raise SystemExit(f"{label}: wrong manifest {path}")
     install.click()
     dialog = page.locator("ewt-install-dialog")
-    entry = dialog.get_by_text("Install ESP Thread Router", exact=True)
+    entry = dialog.get_by_text("Install Thread radio for Home Assistant" if usb else "Install ESP Thread Router",
+                               exact=True)
     expect(entry).to_be_visible(timeout=15000)
     expect(dialog.get_by_text("Erase User Data")).to_have_count(0)
     entry.click()
@@ -136,6 +142,29 @@ def check_boards(browser, url, boards):
     print(f"PASS boards: {len(boards)} boards each load their own files")
 
 
+def check_usb(browser, url, boards):
+    """Each board's radio manifest: the radio's own program, the same places otherwise."""
+    page = browser.new_page()
+    for board in generate_boards.release_list(boards):
+        base = f"{url}flash/beta/{board['id']}/"
+        wifi = page.request.get(base + "manifest.json").json()["builds"][0]["parts"]
+        radio = page.request.get(base + "usb.json").json()["builds"][0]["parts"]
+        if [p["offset"] for p in wifi] != [p["offset"] for p in radio]:
+            raise SystemExit(f"{board['id']}: radio and Wi-Fi firmware are not written to the same places")
+        names = [p["path"].rpartition("/")[2] for p in radio]
+        if names != ["radio-bootloader.bin", "partition-table.bin", "ota_data_initial.bin", "board.bin",
+                     build_site.radio_name(VERSION)]:
+            raise SystemExit(f"{board['id']}: wrong radio files {names}")
+        for part in radio:
+            if not page.request.get(urllib.parse.urljoin(base, part["path"])).ok:
+                raise SystemExit(f"{board['id']}: missing {part['path']}")
+        # Nothing is written where the settings are, so they survive switching in both directions.
+        if any(part["offset"] >= 0x3F0000 for part in wifi + radio):
+            raise SystemExit(f"{board['id']}: writes into the settings")
+    page.close()
+    print(f"PASS usb: {len(boards)} boards can get the radio firmware")
+
+
 def check_pages(browser, url, site, screenshots):
     """What search engines and phones see of every page."""
     files = ["index.html"] + [page for _, page, *_ in site_pages.PAGES]
@@ -186,17 +215,31 @@ def check_pages(browser, url, site, screenshots):
     print(f"PASS pages: {len(files)} pages, {len(links)} links, sitemap")
 
 
-def run(browser, work, flasher, screenshots, boards):
+def run(browser, work, flasher, screenshots, boards, offer_usb=False, radio_files=True):
     """Builds the site from stand-in files, with or without a board list, and checks it."""
     label = "boards" if boards else "no-board-list"
+    label += "-usb" if offer_usb else ""
+    label += "" if radio_files else "-old-release"
     files, site = work / f"files-{label}", work / f"site-{label}"
     files.mkdir()
-    for name in [name for name, _ in build_site.PARTS] + [build_site.app_name(VERSION)]:
-        (files / name).write_bytes(b"test")
+    names = [name for name, _ in build_site.PARTS] + [build_site.app_name(VERSION)]
+    if radio_files:
+        names += [build_site.RADIO_BOOTLOADER, build_site.radio_name(VERSION)]
+    for name in names:
+        (files / name).write_bytes(b"radio" if "radio" in name else b"test")
     if boards:
         (files / "boards.json").write_text(json.dumps(generate_boards.release_list(boards)))
     subprocess.run([sys.executable, ROOT / "tools/build_site.py", site, "--flasher", flasher,
-                    "--local", VERSION, files], check=True, stdout=subprocess.DEVNULL)
+                    "--local", VERSION, files, *(["--offer-usb"] if offer_usb else [])],
+                   check=True, stdout=subprocess.DEVNULL)
+    # The Wi-Fi routers' update list must never contain the radio firmware.
+    listed = json.loads((site / "update" / "beta.json").read_text())
+    if (listed["url"] != build_site.app_name(VERSION) or (site / "update" / listed["url"]).read_bytes() != b"test"
+            or sorted(p.name for p in (site / "update").iterdir()) != sorted(["beta.json", listed["url"]])):
+        raise SystemExit(f"{label}: the update list is wrong: {listed}")
+    offered = offer_usb and radio_files and bool(boards)
+    if json.loads((site / "versions.json").read_text())["radio"]["beta"] != (VERSION if offered else None):
+        raise SystemExit(f"{label}: versions.json is wrong about the radio firmware")
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=site))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_address[1]}/"
@@ -204,6 +247,22 @@ def run(browser, work, flasher, screenshots, boards):
     check(browser, url, f"{label}, same version", VERSION, screenshots, board)
     check(browser, url, f"{label}, older version", "0.1.0", screenshots, board)
     check(browser, url, f"{label}, other firmware", None, screenshots, board)
+    page = browser.new_page()
+    page.add_init_script(f"({FAKE_PORT})(null)")
+    page.goto(url)
+    expect(page.locator("#install")).to_be_visible()
+    if offered:
+        expect(page.locator("#mode-row")).to_be_visible()
+    else:
+        expect(page.locator("#mode-row")).to_be_hidden()
+        if list(site.glob("flash/**/usb.json")) or list(site.glob("flash/**/*radio*")):
+            raise SystemExit(f"{label}: radio files are published although USB mode is not offered")
+    page.close()
+    if offered:
+        # A board with the Wi-Fi firmware, with the radio firmware (which stays silent), or with anything else.
+        check(browser, url, f"{label}, from Wi-Fi to USB", VERSION, screenshots, board, usb=True)
+        check(browser, url, f"{label}, radio again", None, screenshots, board, usb=True)
+        check_usb(browser, url, boards)
     if boards:
         check_boards(browser, url, boards)
         check_pages(browser, url, site, screenshots)
@@ -220,6 +279,9 @@ def main():
         browser = p.chromium.launch()
         run(browser, pathlib.Path(work), args.flasher, args.screenshots, boards)
         run(browser, pathlib.Path(work), args.flasher, args.screenshots, None)
+        # USB mode: switched off above (as published today), switched on here.
+        run(browser, pathlib.Path(work), args.flasher, args.screenshots, boards, offer_usb=True)
+        run(browser, pathlib.Path(work), args.flasher, args.screenshots, boards, offer_usb=True, radio_files=False)
         browser.close()
 
 

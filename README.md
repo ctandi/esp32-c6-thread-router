@@ -33,11 +33,17 @@ You also need a Matter controller such as Home Assistant to control Matter devic
 - **Safe updates:** signed, installed over the network, and undone automatically if something goes wrong.
 - **Local:** no account, no cloud, no tracking. The router only contacts GitHub to look for updates, and you can switch that off.
 
+## In preparation: plugged into Home Assistant over USB
+
+If your Home Assistant machine stands where Thread should be received, the board can also be **only the radio**, plugged in over USB. Wi-Fi then no longer interrupts Thread, and Home Assistant shows the same diagnostics pages in its sidebar.
+
+It has been built and tested with a simulated board and a test Home Assistant, **but not yet on a real board**, so the web installer does not offer it yet. [How it will work](docs/manual.md#plugged-into-home-assistant-over-usb).
+
 ## Is one ESP32-C6 enough for a Thread border router?
 
 It is a compromise, and you should know it before you start.
 
-The ESP32-C6 has **one radio for both Wi-Fi and Thread**. While it uses Wi-Fi, it cannot hear Thread, so some messages get lost and have to be repeated. Espressif, the maker of the chip, rates this combination as "supported but the performance is unstable" and [recommends two chips](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-guides/coexist.html) for border router products.
+Over Wi-Fi, the ESP32-C6 has **one radio for both Wi-Fi and Thread**. While it uses Wi-Fi, it cannot hear Thread, so some messages get lost and have to be repeated. Espressif, the maker of the chip, rates this combination as "supported but the performance is unstable" and [recommends two chips](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-guides/coexist.html) for border router products.
 
 This project cannot remove that limit. What it does:
 

@@ -63,6 +63,15 @@
 <select id="board"></select></p>
 <p id="board-note" aria-live="polite"></p>
 </div>
+<!-- Shown only when the radio firmware of USB mode is offered (tools/build_site.py). -->
+<fieldset id="mode-row" hidden>
+<legend>How will you use it?</legend>
+<p><label><input type="radio" name="mode" value="wifi" checked> Standalone over Wi-Fi</label><br>
+<span class="hint">The board runs by itself anywhere with power and your Wi-Fi. For most people, and for every smart home system.</span></p>
+<p><label><input type="radio" name="mode" value="usb"> Plugged into Home Assistant over USB</label><br>
+<span class="hint">The board is only the radio and needs no Wi-Fi. For Home Assistant OS on a machine that stays where Thread should be received.</span></p>
+<p id="usb-note" hidden>The steps about Wi-Fi above do not apply. After installing, plug the board into your Home Assistant machine and follow <a href="manual.html#plugged-into-home-assistant-over-usb">the manual</a>.</p>
+</fieldset>
 <esp-web-install-button id="button">
 <button slot="activate">Install</button>
 <span slot="unsupported">This browser cannot install over USB. Use Chrome or Edge on a computer.</span>

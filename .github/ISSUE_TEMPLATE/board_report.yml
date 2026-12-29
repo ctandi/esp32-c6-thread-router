@@ -37,11 +37,20 @@ body:
     id: other
     attributes:
       label: Name and shop page, for another board
+  - type: dropdown
+    id: mode
+    attributes:
+      label: How do you use it?
+      options:
+        - Standalone over Wi-Fi
+        - Plugged into Home Assistant over USB
+    validations:
+      required: true
   - type: input
     id: version
     attributes:
       label: Firmware version
-      placeholder: shown on the Overview page
+      placeholder: shown on the Overview page or the Thread radio page
     validations:
       required: true
   - type: dropdown

@@ -18,6 +18,8 @@ It should be:
 4. **Easy to keep current**: signed updates over the network that undo themselves if they fail.
 5. **Honest**: about the limits of the hardware and about being written with AI.
 
+**Second mode, in preparation (from 0.1.0-beta.4):** the board is only the Thread radio, plugged into Home Assistant over USB, and Home Assistant's OpenThread Border Router app runs the network. It has its own plan, [PLAN-usb.md](PLAN-usb.md). Everything else in this document is about the Wi-Fi mode.
+
 ### Not planned
 
 - Being a Matter controller. Home Assistant or another controller does that.
@@ -37,7 +39,7 @@ Espressif [documents this](https://docs.espressif.com/projects/esp-idf/en/stable
 | Wi-Fi access point + Thread router | **not supported** | The setup hotspot may only run while Thread is off. |
 | Bluetooth scanning + Thread router | not supported | No Bluetooth features. |
 
-Espressif recommends two chips with separate antennas for border router products. We can **reduce** the loss and **show** it. We cannot remove it.
+Espressif recommends two chips with separate antennas for border router products. In Wi-Fi mode we can **reduce** the loss and **show** it. We cannot remove it. Only USB mode ([PLAN-usb.md](PLAN-usb.md)) takes Wi-Fi out of the picture; how much that helps is not measured.
 
 ### 2.1 What we know
 
@@ -183,6 +185,7 @@ Rules that keep it maintainable:
 | ota_1 | `0x200000` | 1984 KB | firmware slot B |
 | nvs | `0x3F0000` | 64 KB | settings and Thread network |
 
+- The radio firmware of USB mode uses the same partition table and only writes ota_0, so switching between the modes keeps the settings.
 - Settings are at the **end**, so a combined image flashed from `0x0` does not overwrite them. Reinstalling from the browser without erasing keeps the settings.
 - The web interface is embedded in the firmware, so both always match.
 - **Size budget:** a slot holds 2,031,616 bytes. The earlier build is 1,791,408 bytes without MQTT, signed updates or our interface, but with parts we drop (command line, iperf, second-chip updater). CI warns above 1,850,000 bytes and fails above 1,930,000.

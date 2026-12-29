@@ -152,6 +152,8 @@ def documentation(boards, left_out):
              "Every board here has an ESP32-C6 chip and at least 4 MB of memory. All of them get the same",
              "firmware. The web installer additionally writes down which board you picked, so that the",
              "router uses the right pins for its light.", "",
+             "The same boards are meant to work [plugged into Home Assistant over USB](manual.md#plugged-into-home-assistant-over-usb),",
+             "which is in preparation. That needs a USB socket connected to the chip itself, not only to a serial adapter.", "",
              "**Tested** means this firmware has run on that board. **Experimental** means the pins were",
              "taken from the maker's documents, but nobody has reported a test yet.", "",
              f"**Tried one? [Please tell us how it went]({REPORT_URL})**, also if everything just works.", "",
@@ -191,8 +193,11 @@ def report_form(boards):
     lines += [f"        - {json.dumps(name)}" for name in options]
     lines += ["    validations:", "      required: true",
               "  - type: input", "    id: other", "    attributes:", "      label: Name and shop page, for another board",
+              "  - type: dropdown", "    id: mode", "    attributes:", "      label: How do you use it?", "      options:",
+              "        - Standalone over Wi-Fi", "        - Plugged into Home Assistant over USB",
+              "    validations:", "      required: true",
               "  - type: input", "    id: version", "    attributes:", "      label: Firmware version",
-              "      placeholder: shown on the Overview page", "    validations:", "      required: true",
+              "      placeholder: shown on the Overview page or the Thread radio page", "    validations:", "      required: true",
               "  - type: dropdown", "    id: result", "    attributes:", "      label: Result", "      options:",
               "        - Everything works", "        - Works with problems", "        - Does not work",
               "    validations:", "      required: true"]

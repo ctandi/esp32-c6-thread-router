@@ -10,6 +10,9 @@ fetch('versions.json').then((response) => response.json()).then((versions) => {
   const beta = document.getElementById('beta');
   const select = document.getElementById('board');
   const note = document.getElementById('board-note');
+  const modeRow = document.getElementById('mode-row');
+  const usbNote = document.getElementById('usb-note');
+  const usbChosen = () => document.querySelector('input[name="mode"]:checked').value === 'usb';
   // Otherwise the dialog treats a board that already runs this firmware as an update: it then hides
   // the question about erasing, and for the same version even the install entry.
   button.overrides = { checkSameFirmware: () => false };
@@ -36,8 +39,12 @@ fetch('versions.json').then((response) => response.json()).then((versions) => {
     const list = boards();
     const board = list && list.find((b) => b.id === select.value);
     button.hidden = Boolean(list) && !board;
+    // Only offered for releases that contain the radio firmware.
+    modeRow.hidden = !(versions.radio && versions.radio[channel()] && list);
+    const usb = !modeRow.hidden && usbChosen();
+    usbNote.hidden = !usb;
     button.setAttribute('manifest',
-      'flash/' + channel() + (board ? '/' + board.id : '') + '/manifest.json');
+      'flash/' + channel() + (board ? '/' + board.id : '') + (usb ? '/usb.json' : '/manifest.json'));
     if (list) describe(board);
   };
 
@@ -64,6 +71,7 @@ fetch('versions.json').then((response) => response.json()).then((versions) => {
     beta.addEventListener('change', show);
   }
   select.addEventListener('change', choose);
+  for (const box of document.querySelectorAll('input[name="mode"]')) box.addEventListener('change', choose);
   show();
   document.getElementById('install').hidden = false;
 }).catch(() => {

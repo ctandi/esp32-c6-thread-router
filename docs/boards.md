@@ -6,6 +6,9 @@ Every board here has an ESP32-C6 chip and at least 4 MB of memory. All of them g
 firmware. The web installer additionally writes down which board you picked, so that the
 router uses the right pins for its light.
 
+The same boards are meant to work [plugged into Home Assistant over USB](manual.md#plugged-into-home-assistant-over-usb),
+which is in preparation. That needs a USB socket connected to the chip itself, not only to a serial adapter.
+
 **Tested** means this firmware has run on that board. **Experimental** means the pins were
 taken from the maker's documents, but nobody has reported a test yet.
 
