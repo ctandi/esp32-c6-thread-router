@@ -1,6 +1,6 @@
 # Manual
 
-For version 0.1.0-beta.3. This is a test version.
+For version 0.1.0-beta.4. This is a test version.
 
 - [Install](#install)
 - [First start](#first-start)

@@ -33,7 +33,7 @@ ENTITIES = yaml.safe_load((ROOT / "shared/entities.yaml").read_text(encoding="ut
 BOARD_IDS = tuple(b["id"] for b in yaml.safe_load((ROOT / "shared/boards.yaml").read_text(encoding="utf-8"))["boards"])
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml"}
-VERSION = "0.1.0-beta.3"
+VERSION = "0.1.0-beta.4"
 # An example dataset made of zeros and counting bytes, not a real network.
 SAMPLE_TLVS = (
     "0e080000000000010000"                  # active timestamp
